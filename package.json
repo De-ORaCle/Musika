@@ -1,0 +1,14 @@
+{
+  "name": "musika",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Musika — Interactive Vinyl Year-in-Review Template & Personal Record Studio on Cloudflare Pages + D1",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "cf:dev": "npx wrangler pages dev . --d1 DB=<YOUR_D1_DATABASE_ID>",
+    "cf:deploy": "npx wrangler pages deploy . --project-name=musika",
+    "d1:migrate:remote": "npx wrangler d1 migrations apply musika-db --remote"
+  }
+}

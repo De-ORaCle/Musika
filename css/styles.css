@@ -1,0 +1,4040 @@
+/* ==========================================================================
+   MUSIKA ’26 — Playful × Editorial Interactive Year-in-Review Stylesheet
+   Strict 100dvw × 100dvh Viewport Lock per Section | Zero Unwanted Overflow
+   ========================================================================== */
+
+:root {
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "Space Mono", monospace;
+
+  /* Dynamic Section Theme Variables (updated seamlessly by JS on section change) */
+  --sec-bg: #FFF6EC;
+  --sec-bg-gradient: radial-gradient(circle at 18% 20%, #FFE2C8 0%, #FFF6EC 48%, #E8F0FF 100%);
+  --sec-text: #16131A;
+  --sec-muted: #5A5260;
+  --sec-accent: #FF5A26;
+  --sec-accent-2: #2952FF;
+  --sec-card-bg: rgba(255, 255, 255, 0.78);
+  --sec-border: rgba(22, 19, 26, 0.12);
+  --sec-vinyl: #FF5A26;
+
+  --topbar-h: 64px;
+  --bottombar-h: 72px;
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  width: 100vw;
+  width: 100dvw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--sec-bg);
+  color: var(--sec-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  transition: background-color 0.75s var(--ease-spring), color 0.55s ease;
+}
+
+/* Subtle Analog Film / Vinyl Sleeve Grain */
+.grain-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 900;
+  opacity: 0.035;
+  background-image: radial-gradient(#000 0.75px, transparent 0.75px);
+  background-size: 4px 4px;
+}
+
+/* ==========================================================================
+   TOP NAVIGATION BAR
+   ========================================================================== */
+.musika-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--topbar-h);
+  padding: 0 clamp(0.85rem, 2.5vw, 2.25rem);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  z-index: 120;
+}
+
+.topbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.38rem 0.8rem;
+  border-radius: 999px;
+  background: var(--sec-card-bg);
+  border: 1px solid var(--sec-border);
+  backdrop-filter: blur(14px);
+  cursor: pointer;
+  transition: transform 0.25s var(--ease-bounce);
+}
+
+.topbar-brand:hover {
+  transform: scale(1.03);
+}
+
+.brand-vinyl-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--sec-accent);
+  box-shadow: 0 0 0 3px rgba(255, 90, 38, 0.2);
+}
+
+.brand-title {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  letter-spacing: 0.02em;
+  font-weight: 400;
+}
+
+.brand-tag {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  background: var(--sec-accent);
+  color: #111;
+  font-weight: 700;
+}
+
+/* Center Tracklist Dots Rail */
+.tracklist-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.55rem;
+  border-radius: 999px;
+  background: var(--sec-card-bg);
+  border: 1px solid var(--sec-border);
+  backdrop-filter: blur(14px);
+  max-width: 54vw;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tracklist-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.track-dot-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.58rem;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--sec-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.3s var(--ease-spring);
+}
+
+.track-dot-btn:hover {
+  color: var(--sec-text);
+  background: rgba(128, 128, 128, 0.12);
+}
+
+.track-dot-btn.active {
+  background: var(--sec-accent);
+  color: #111;
+  font-weight: 700;
+  transform: scale(1.04);
+}
+
+.track-dot-btn .dot-title {
+  display: none;
+  font-family: var(--font-sans);
+  font-weight: 700;
+}
+
+@media (min-width: 900px) {
+  .track-dot-btn.active .dot-title {
+    display: inline;
+  }
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.btn-accent-cta {
+  background: var(--sec-accent) !important;
+  color: #111 !important;
+  border-color: var(--sec-accent) !important;
+  font-weight: 800 !important;
+}
+
+.owner-mode-pill {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.32rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(82, 183, 136, 0.2);
+  border: 1px solid rgba(82, 183, 136, 0.45);
+  color: var(--sec-text);
+  white-space: nowrap;
+}
+
+.auth-tab-strip {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.45rem;
+  margin-bottom: 0.85rem;
+  padding: 0.28rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.auth-mode-tab {
+  padding: 0.5rem 0.75rem;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.auth-mode-tab.active {
+  background: var(--sec-accent);
+  color: #111;
+}
+
+.auth-error-banner {
+  padding: 0.55rem 0.8rem;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #fecaca;
+  font-size: 0.78rem;
+  margin-bottom: 0.75rem;
+}
+
+.auth-error-banner.is-success {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(34, 197, 94, 0.4);
+  color: #bbf7d0;
+}
+
+.btn-pill {
+  border: 1px solid var(--sec-border);
+  background: var(--sec-card-bg);
+  color: var(--sec-text);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  transition: all 0.25s var(--ease-bounce);
+}
+
+.btn-pill:hover {
+  transform: translateY(-2px);
+  border-color: var(--sec-accent);
+}
+
+.btn-icon-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--sec-border);
+  background: var(--sec-card-bg);
+  color: var(--sec-text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  transition: transform 0.2s var(--ease-bounce);
+}
+
+.btn-icon-circle:hover {
+  transform: scale(1.1);
+}
+
+/* ==========================================================================
+   FORCED-SCROLL STAGE & SECTION SLIDES (100dvw × 100dvh LOCK)
+   ========================================================================== */
+.musika-stage {
+  position: relative;
+  width: 100dvw;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.musika-section {
+  position: absolute;
+  inset: 0;
+  width: 100dvw;
+  height: 100dvh;
+  padding: calc(var(--topbar-h) + 0.5rem) clamp(1rem, 4vw, 3.5rem) calc(var(--bottombar-h) + 0.5rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: var(--sec-bg-gradient);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(0, 6%, 0) scale(0.97);
+  transition:
+    opacity 0.7s var(--ease-spring),
+    transform 0.75s var(--ease-spring);
+  overflow: hidden;
+}
+
+.musika-section.is-active {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0) scale(1);
+  z-index: 10;
+}
+
+.musika-section.is-above {
+  opacity: 0;
+  transform: translate3d(0, -7%, 0) scale(0.96);
+}
+
+.musika-section.is-below {
+  opacity: 0;
+  transform: translate3d(0, 7%, 0) scale(0.96);
+}
+
+/* ==========================================================================
+   FLOATING EDITORIAL ARTIFACTS & SVG STAMPS ("FLOATING STUFFS")
+   ========================================================================== */
+.floating-props-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  overflow: hidden;
+}
+
+.floating-prop {
+  position: absolute;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.65rem;
+  color: var(--sec-muted);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: grab;
+  opacity: 0.78;
+  animation: floatBob 6.2s ease-in-out infinite alternate;
+  transition: transform 0.35s var(--ease-bounce), opacity 0.25s ease, border-color 0.25s ease;
+}
+
+.floating-prop--stamp {
+  border: 1.5px solid var(--sec-border);
+  border-radius: 3px;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px transparent;
+}
+
+.floating-prop--ticket {
+  border: 1px dashed var(--sec-border);
+  border-radius: 4px;
+  background: var(--sec-card-bg);
+  padding: 0.32rem 0.72rem;
+}
+
+.floating-prop--doodle-star,
+.floating-prop--doodle-wave {
+  border: none;
+  background: transparent;
+  color: var(--sec-accent);
+  padding: 0.2rem 0.4rem;
+}
+
+.floating-prop--doodle-star .prop-label,
+.floating-prop--doodle-wave .prop-label {
+  color: var(--sec-muted);
+}
+
+.floating-prop--tape-counter {
+  border: 1px solid var(--sec-border);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.18);
+  padding: 0.26rem 0.6rem;
+}
+
+.prop-counter-dot,
+.prop-stamp-mark {
+  color: var(--sec-accent);
+  font-size: 0.6rem;
+}
+
+.prop-svg {
+  color: var(--sec-accent);
+  flex-shrink: 0;
+}
+
+.floating-prop:hover {
+  opacity: 1;
+  transform: scale(1.1) rotate(4deg) !important;
+  border-color: var(--sec-accent);
+}
+
+.floating-prop.is-popped {
+  animation: stickerPop 0.55s var(--ease-bounce);
+}
+
+@keyframes floatBob {
+  0% {
+    margin-top: 0px;
+  }
+  100% {
+    margin-top: -11px;
+  }
+}
+
+@keyframes stickerPop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.32) rotate(12deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 768px) {
+  .floating-prop {
+    padding: 0.18rem 0.4rem;
+    font-size: 0.55rem;
+    opacity: 0.55;
+  }
+  .floating-prop .prop-label {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   SECTION INNER STAGE CONTAINER & HEADER
+   ========================================================================== */
+.section-inner {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  max-width: 1180px;
+  max-height: calc(100dvh - var(--topbar-h) - var(--bottombar-h) - 0.75rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(0.6rem, 1.8vh, 1.35rem);
+}
+
+.section-header-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--sec-border);
+}
+
+.section-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: clamp(0.66rem, 0.95vw, 0.75rem);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--sec-accent);
+  font-weight: 700;
+}
+
+.section-title {
+  font-family: var(--font-serif);
+  font-size: clamp(2.1rem, 4.6vw, 3.9rem);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.01em;
+}
+
+.section-subtitle {
+  font-size: clamp(0.84rem, 1.15vw, 1rem);
+  color: var(--sec-muted);
+  max-width: 58ch;
+  line-height: 1.45;
+}
+
+/* Inline Mini Track Tag inside Section Header */
+.section-soundtrack-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.36rem 0.78rem;
+  border-radius: 4px;
+  background: var(--sec-card-bg);
+  border: 1px solid var(--sec-border);
+  color: var(--sec-text);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition: all 0.25s var(--ease-bounce);
+}
+
+.section-soundtrack-pill:hover {
+  border-color: var(--sec-accent);
+  transform: translateY(-2px);
+}
+
+.soundtrack-eq-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sec-accent);
+  animation: pulseDot 1.3s infinite alternate;
+}
+
+@keyframes pulseDot {
+  from {
+    transform: scale(0.85);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+}
+
+/* ==========================================================================
+   SECTION 01: INTRODUCTION (PHYSICAL LP SLEEVE JACKET & LINER INDEX)
+   ========================================================================== */
+.intro-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: clamp(1.2rem, 3vw, 2.8rem);
+  align-items: center;
+}
+
+.intro-catalog-line {
+  margin-bottom: 0.65rem;
+}
+
+.intro-catalog-tag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  padding: 0.24rem 0.62rem;
+  border: 1.5px solid var(--sec-text);
+  border-radius: 2px;
+  color: var(--sec-text);
+}
+
+.intro-display-title {
+  font-family: var(--font-serif);
+  font-size: clamp(2.8rem, 6.4vw, 5.5rem);
+  line-height: 0.92;
+  margin-bottom: 0.85rem;
+}
+
+.intro-display-title em {
+  font-style: italic;
+  color: var(--sec-accent);
+  padding-right: 0.1em;
+}
+
+.intro-lead {
+  font-size: clamp(0.92rem, 1.2vw, 1.08rem);
+  color: var(--sec-muted);
+  line-height: 1.58;
+  max-width: 50ch;
+  margin-bottom: 1.15rem;
+}
+
+.intro-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.btn-drop-needle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.72rem 1.3rem;
+  border-radius: 6px;
+  border: none;
+  background: var(--sec-accent);
+  color: #fff;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(232, 78, 27, 0.25);
+  transition: transform 0.25s var(--ease-bounce), box-shadow 0.25s ease;
+}
+
+.btn-drop-needle:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(232, 78, 27, 0.35);
+}
+
+.btn-explore-chapters {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.7rem 1.15rem;
+  border-radius: 6px;
+  border: 1px solid var(--sec-border);
+  background: var(--sec-card-bg);
+  color: var(--sec-text);
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s var(--ease-bounce);
+}
+
+.btn-explore-chapters:hover {
+  border-color: var(--sec-text);
+  transform: translateY(-2px);
+}
+
+.intro-liner-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--sec-border);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--sec-muted);
+}
+
+.liner-strip-sep {
+  color: var(--sec-accent);
+}
+
+/* Physical LP Jacket & Sliding Vinyl Record Assembly */
+.intro-jacket-showcase {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.lp-jacket-assembly {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-right: clamp(55px, 8vw, 95px);
+  cursor: pointer;
+}
+
+.lp-cardboard-sleeve {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 310px;
+  padding: 1rem 1.1rem;
+  border-radius: 6px;
+  background: #18151c;
+  color: #FAF6F0;
+  box-shadow:
+    -6px 16px 38px rgba(22, 19, 26, 0.24),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.75rem;
+  transition: transform 0.35s var(--ease-spring);
+}
+
+.lp-jacket-assembly:hover .lp-cardboard-sleeve {
+  transform: translateX(-4px) rotate(-1deg);
+}
+
+.lp-sleeve-spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 9px;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.lp-sleeve-top-meta {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  color: #b5aca3;
+}
+
+.lp-sleeve-art-frame {
+  position: relative;
+  width: 100%;
+  height: clamp(120px, 17dvh, 165px);
+  border-radius: 3px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #E84E1B 0%, #2952FF 100%);
+  display: grid;
+  place-items: center;
+}
+
+.lp-sleeve-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: relative;
+  z-index: 2;
+}
+
+.lp-sleeve-art-placeholder {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 2.6rem;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.lp-sleeve-title-block .callout-song {
+  font-family: var(--font-serif);
+  font-size: clamp(1.45rem, 2.2vw, 1.9rem);
+  color: #fff;
+  line-height: 1.02;
+}
+
+.lp-sleeve-title-block .callout-artist {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--sec-accent);
+  margin-top: 0.15rem;
+}
+
+/* Vinyl Disc Sliding Halfway Out of the Jacket */
+.lp-sliding-vinyl-disc {
+  position: absolute;
+  right: 8px;
+  z-index: 2;
+  width: clamp(175px, 21vw, 235px);
+  height: clamp(175px, 21vw, 235px);
+  border-radius: 50%;
+  background: radial-gradient(circle at center, #121015 0 28%, #1d1a22 29% 100%);
+  box-shadow: 10px 14px 32px rgba(0, 0, 0, 0.32);
+  display: grid;
+  place-items: center;
+  animation: spinRecord 9s linear infinite;
+  animation-play-state: paused;
+  transition: right 0.4s var(--ease-spring);
+}
+
+.lp-jacket-assembly:hover .lp-sliding-vinyl-disc {
+  right: 0px;
+}
+
+body.is-audio-playing .lp-sliding-vinyl-disc {
+  animation-play-state: running;
+}
+
+.lp-vinyl-grooves {
+  position: absolute;
+  inset: 12px;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 0 0 14px rgba(255, 255, 255, 0.03),
+    inset 0 0 0 28px rgba(255, 255, 255, 0.02);
+}
+
+.lp-vinyl-center {
+  width: 36%;
+  height: 36%;
+  border-radius: 50%;
+  background: var(--sec-accent);
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border: 3px solid #121015;
+}
+
+.hero-vinyl-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lp-vinyl-hole {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #FBF5EC;
+  border: 1.5px solid #121015;
+}
+
+.lp-liner-caption {
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--sec-accent);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.lp-liner-caption p {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--sec-text);
+  line-height: 1.35;
+}
+
+.lp-liner-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.lp-meta-tag {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--sec-muted);
+}
+
+@media (max-width: 860px) {
+  .intro-grid {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+  }
+}
+
+/* ==========================================================================
+   SECTION 02: YEAR IN GOALS (EDITORIAL FIELD LEDGER & INK STAMPS)
+   ========================================================================== */
+.goals-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.goals-pull-quote {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(1.05rem, 1.5vw, 1.32rem);
+  color: var(--sec-accent);
+  max-width: 48ch;
+}
+
+.goals-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.filter-pill-btn {
+  padding: 0.28rem 0.72rem;
+  border-radius: 4px;
+  border: 1px solid var(--sec-border);
+  background: transparent;
+  color: var(--sec-muted);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.filter-pill-btn.active,
+.filter-pill-btn:hover {
+  background: var(--sec-accent);
+  color: #111;
+  border-color: var(--sec-accent);
+  font-weight: 700;
+}
+
+.goals-ledger-grid,
+.goals-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(0.6rem, 1.2vw, 1rem);
+}
+
+.goal-ledger-card,
+.goal-card {
+  position: relative;
+  padding: clamp(0.8rem, 1.3vw, 1.1rem);
+  border-radius: 6px;
+  background: var(--sec-card-bg);
+  border: 1px solid var(--sec-border);
+  border-top: 2.5px solid rgba(239, 160, 85, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  transition: transform 0.25s var(--ease-spring), border-color 0.25s ease;
+}
+
+.goal-ledger-card:hover,
+.goal-card:hover {
+  transform: translateY(-3px);
+  border-top-color: var(--sec-accent);
+}
+
+.goal-ledger-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.32rem;
+  border-bottom: 1px dashed var(--sec-border);
+}
+
+.goal-ledger-index-group {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+
+.goal-ledger-num {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.25rem;
+  color: var(--sec-accent);
+  line-height: 1;
+}
+
+.goal-ledger-cat {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--sec-muted);
+}
+
+/* Rubber Ink Stamp Badge */
+.goal-ink-stamp {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 0.12rem 0.45rem;
+  border: 1.5px solid #74c69d;
+  border-radius: 2px;
+  color: #74c69d;
+  transform: rotate(-2deg);
+}
+
+.goal-ink-stamp.stamp-progress {
+  border-color: #efa055;
+  color: #efa055;
+}
+
+.goal-ink-stamp.stamp-pivot {
+  border-color: #d8b4fe;
+  color: #d8b4fe;
+}
+
+.goal-ledger-title,
+.goal-card-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.12rem, 1.45vw, 1.32rem);
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.goal-ledger-note,
+.goal-card-note {
+  font-size: clamp(0.76rem, 0.92vw, 0.84rem);
+  color: var(--sec-muted);
+  line-height: 1.42;
+}
+
+@media (max-width: 860px) {
+  .goals-ledger-grid,
+  .goals-bento-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .goals-ledger-grid,
+  .goals-bento-grid {
+    grid-template-columns: 1fr;
+    max-height: 56dvh;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+}
+
+/* ==========================================================================
+   SECTION 03: YEAR IN MUSIC (TYPOGRAPHIC J-CARD POSTER & VINYL TRACKLIST)
+   ========================================================================== */
+.music-stage-layout {
+  display: grid;
+  grid-template-columns: 0.85fr 1.35fr;
+  gap: clamp(1rem, 2.5vw, 2.2rem);
+  align-items: stretch;
+}
+
+.music-poster-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-right: clamp(0.5rem, 1.5vw, 1.25rem);
+  border-right: 1px solid var(--sec-border);
+}
+
+.music-poster-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: var(--sec-accent);
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--sec-border);
+}
+
+.music-poster-stats {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  flex: 1;
+}
+
+.music-poster-row {
+  padding: 0.55rem 0;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+}
+
+.music-poster-row:last-child {
+  border-bottom: none;
+}
+
+.music-stat-label {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--sec-muted);
+}
+
+.music-stat-value {
+  font-family: var(--font-serif);
+  font-size: clamp(1.85rem, 3.2vw, 2.75rem);
+  color: var(--sec-text);
+  line-height: 1.02;
+  margin: 0.12rem 0;
+}
+
+.music-stat-sub {
+  font-size: 0.76rem;
+  color: var(--sec-muted);
+}
+
+.music-crate-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.55rem;
+}
+
+.crate-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: var(--sec-muted);
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--sec-border);
+}
+
+.crate-track-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.crate-track-row {
+  display: grid;
+  grid-template-columns: 36px 1fr auto auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.crate-track-row:hover,
+.crate-track-row.is-spinning {
+  background: rgba(200, 245, 38, 0.08);
+  padding-left: 0.85rem;
+}
+
+.crate-rank {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--sec-accent);
+}
+
+.crate-song-info strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 1.18rem;
+  font-weight: 400;
+  line-height: 1.05;
+}
+
+.crate-song-info span {
+  font-size: 0.75rem;
+  color: var(--sec-muted);
+}
+
+.crate-plays-mono {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--sec-muted);
+}
+
+.crate-play-pill {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 3px;
+  border: 1px solid var(--sec-accent);
+  color: var(--sec-accent);
+  font-weight: 700;
+}
+
+.crate-track-row:hover .crate-play-pill,
+.crate-track-row.is-spinning .crate-play-pill {
+  background: var(--sec-accent);
+  color: #111;
+}
+
+.top-artists-ribbon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  padding-top: 0.35rem;
+  font-size: 0.78rem;
+}
+
+.artists-ribbon-label {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--sec-muted);
+}
+
+.artist-text-item {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--sec-text);
+}
+
+.artist-sep {
+  color: var(--sec-accent);
+  opacity: 0.6;
+}
+
+@media (max-width: 860px) {
+  .music-stage-layout {
+    grid-template-columns: 1fr;
+  }
+  .music-poster-column {
+    border-right: none;
+    border-bottom: 1px solid var(--sec-border);
+    padding-bottom: 0.5rem;
+  }
+  .music-poster-stats {
+    flex-direction: row;
+    gap: 1rem;
+    overflow-x: auto;
+  }
+}
+
+/* ==========================================================================
+   SECTION 04: YEAR IN LEARNING (MARGIN NOTES & DOG-EARED EXCERPT SLIPS)
+   ========================================================================== */
+.learning-tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  border-bottom: 1px solid var(--sec-border);
+}
+
+.learning-tab-btn {
+  padding: 0.4rem 0.15rem 0.55rem;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--sec-muted);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.learning-tab-btn:hover {
+  color: var(--sec-text);
+}
+
+.learning-tab-btn.active {
+  color: var(--sec-accent);
+  border-bottom-color: var(--sec-accent);
+  font-weight: 700;
+}
+
+.learning-slips-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: clamp(0.75rem, 1.4vw, 1.15rem);
+}
+
+.learning-slip-card {
+  position: relative;
+  padding: clamp(0.85rem, 1.5vw, 1.25rem) clamp(0.95rem, 1.6vw, 1.35rem);
+  border-radius: 4px;
+  background: var(--sec-card-bg);
+  border: 1px solid var(--sec-border);
+  border-left: 3px solid var(--sec-accent);
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+  transition: transform 0.25s var(--ease-spring);
+}
+
+.learning-slip-card:hover {
+  transform: translateY(-3px);
+}
+
+.slip-dog-ear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 16px;
+  height: 16px;
+  background: linear-gradient(225deg, rgba(255, 255, 255, 0.22) 50%, transparent 50%);
+}
+
+.slip-meta-line {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.slip-num {
+  color: var(--sec-accent);
+  font-weight: 700;
+}
+
+.slip-author-tag {
+  color: var(--sec-muted);
+}
+
+.slip-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.25rem, 1.8vw, 1.55rem);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.slip-note {
+  font-size: clamp(0.78rem, 0.96vw, 0.88rem);
+  color: var(--sec-muted);
+  line-height: 1.46;
+}
+
+@media (max-width: 680px) {
+  .learning-slips-grid {
+    grid-template-columns: 1fr;
+    max-height: 55dvh;
+    overflow-y: auto;
+  }
+}
+
+/* ==========================================================================
+   SECTION 05: PROJECTS (GATEFOLD RECORD CASE STUDY SPREAD)
+   ========================================================================== */
+.projects-showcase-stage {
+  display: grid;
+  grid-template-columns: 0.85fr 1.35fr;
+  gap: clamp(1rem, 2.2vw, 2rem);
+  align-items: stretch;
+}
+
+.projects-index-column {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--sec-border);
+}
+
+.projects-index-header {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  color: var(--sec-muted);
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--sec-border);
+}
+
+.project-index-row {
+  text-align: left;
+  padding: clamp(0.68rem, 1.2vw, 0.95rem) 0.5rem;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--sec-border);
+  color: var(--sec-text);
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  align-items: center;
+  gap: 0.65rem;
+  transition: all 0.22s ease;
+}
+
+.project-index-row:hover,
+.project-index-row.active {
+  background: rgba(229, 165, 53, 0.1);
+  padding-left: 0.85rem;
+}
+
+.project-tab-num {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.25rem;
+  color: var(--sec-accent);
+}
+
+.project-tab-info strong {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.project-tab-info span {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--sec-muted);
+}
+
+.project-row-arrow {
+  font-family: var(--font-mono);
+  color: var(--sec-accent);
+  opacity: 0.5;
+}
+
+.project-index-row.active .project-row-arrow {
+  opacity: 1;
+}
+
+/* Gatefold Right Detail Sheet */
+.project-gatefold-panel {
+  padding: clamp(1.1rem, 2.2vw, 1.75rem);
+  border-radius: 6px;
+  background: var(--sec-card-bg);
+  border: 1px solid var(--sec-border);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.9rem;
+}
+
+.gatefold-header-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px dashed var(--sec-border);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+}
+
+.gatefold-catalog-num {
+  color: var(--sec-accent);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.gatefold-status-stamp {
+  color: var(--sec-muted);
+}
+
+.spotlight-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 2.9vw, 2.55rem);
+  font-weight: 400;
+  line-height: 1.04;
+  margin-top: 0.65rem;
+}
+
+.spotlight-desc {
+  font-size: clamp(0.84rem, 1.04vw, 0.96rem);
+  color: var(--sec-muted);
+  line-height: 1.54;
+  margin-top: 0.45rem;
+}
+
+.gatefold-notes-ledger {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin-top: 0.95rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--sec-border);
+}
+
+.gatefold-note-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.note-col-idx {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: var(--sec-accent);
+}
+
+.gatefold-note-col strong {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.spotlight-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--sec-border);
+}
+
+.spotlight-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.spotlight-tag {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  padding: 0.16rem 0.5rem;
+  border: 1px solid var(--sec-border);
+  border-radius: 3px;
+  color: var(--sec-muted);
+}
+
+.gatefold-link-label {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--sec-accent);
+  font-weight: 700;
+}
+
+@media (max-width: 860px) {
+  .projects-showcase-stage {
+    grid-template-columns: 1fr;
+  }
+  .projects-index-column {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  .projects-index-header {
+    display: none;
+  }
+  .project-index-row {
+    min-width: 205px;
+  }
+}
+
+/* ==========================================================================
+   SECTION 06: YEAR IN IMPACT (EDITORIAL STAT RIBBON & CORRESPONDENCE CARDS)
+   ========================================================================== */
+.impact-editorial-ribbon {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid var(--sec-border);
+  border-bottom: 1px solid var(--sec-border);
+}
+
+.impact-ribbon-col {
+  padding: clamp(0.65rem, 1.2vw, 1rem) clamp(0.75rem, 1.4vw, 1.2rem);
+  border-right: 1px solid var(--sec-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.impact-ribbon-col:first-child {
+  padding-left: 0;
+}
+
+.impact-ribbon-col:last-child {
+  border-right: none;
+}
+
+.impact-ribbon-top {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+
+.impact-big-num {
+  font-family: var(--font-serif);
+  font-size: clamp(1.85rem, 3.1vw, 2.7rem);
+  line-height: 1;
+  color: var(--sec-accent-2);
+}
+
+.impact-unit {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--sec-accent);
+}
+
+.impact-label {
+  font-size: 0.78rem;
+  color: var(--sec-muted);
+  line-height: 1.35;
+}
+
+.impact-postcards-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(0.75rem, 1.4vw, 1.15rem);
+}
+
+.impact-postcard {
+  padding: clamp(0.9rem, 1.5vw, 1.25rem);
+  border-radius: 4px;
+  background: var(--sec-card-bg);
+  border: 1px solid var(--sec-border);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.55rem;
+  transition: transform 0.25s var(--ease-spring);
+}
+
+.impact-postcard:hover {
+  transform: translateY(-4px);
+  border-color: var(--sec-accent-2);
+}
+
+.postcard-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.postcard-quote-mark {
+  font-family: var(--font-serif);
+  font-size: 2.2rem;
+  line-height: 0.6;
+  color: var(--sec-accent);
+}
+
+.postcard-postmark {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  padding: 0.14rem 0.45rem;
+  border: 1px dashed var(--sec-border);
+  border-radius: 999px;
+  color: var(--sec-muted);
+}
+
+.impact-quote-text {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(1.04rem, 1.35vw, 1.24rem);
+  line-height: 1.32;
+}
+
+.impact-quote-author {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed var(--sec-border);
+  font-size: 0.74rem;
+  color: var(--sec-muted);
+}
+
+.impact-quote-author strong {
+  color: var(--sec-text);
+}
+
+@media (max-width: 860px) {
+  .impact-editorial-ribbon {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .impact-postcards-row {
+    grid-template-columns: 1fr;
+    max-height: 29dvh;
+    overflow-y: auto;
+  }
+}
+
+/* ==========================================================================
+   SECTION 07: FUN (HANDWRITTEN STICKY SCRAPS FLOWING GALLERY)
+   ========================================================================== */
+.fun-controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.fun-action-group {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.fun-flowing-wall {
+  position: relative;
+  width: 100vw;
+  margin-left: calc(-50vw + 50%);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.7rem, 1.6vh, 1.15rem);
+  padding: 0.5rem 0;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent 0%, black 6%, black 94%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 6%, black 94%, transparent 100%);
+}
+
+.fun-marquee-lane {
+  display: flex;
+  width: max-content;
+  gap: clamp(0.85rem, 1.6vw, 1.3rem);
+  animation: marqueeFlowLeft 44s linear infinite;
+}
+
+.fun-marquee-lane.lane-reverse {
+  animation-name: marqueeFlowRight;
+  animation-duration: 48s;
+}
+
+.fun-flowing-wall.is-paused .fun-marquee-lane,
+.fun-flowing-wall:hover .fun-marquee-lane {
+  animation-play-state: paused;
+}
+
+@keyframes marqueeFlowLeft {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes marqueeFlowRight {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Genuine Paper Scrap / Sticky Note in the Flowing Gallery */
+.fun-note-card {
+  width: clamp(235px, 23vw, 290px);
+  padding: clamp(0.95rem, 1.4vw, 1.25rem);
+  border-radius: 3px;
+  background: var(--note-bg, #fff185);
+  color: #18151c;
+  border: 1px solid rgba(24, 21, 28, 0.12);
+  box-shadow: 2px 10px 22px rgba(24, 21, 28, 0.08);
+  transform: rotate(var(--note-rot, -2deg));
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.3s var(--ease-bounce), box-shadow 0.25s ease;
+}
+
+/* Translucent Scotch Tape Strip at Top */
+.fun-note-card::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-1.5deg);
+  width: 62px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.fun-note-card:hover {
+  transform: rotate(0deg) scale(1.06) translateY(-4px) !important;
+  box-shadow: 0 18px 34px rgba(24, 21, 28, 0.18);
+  z-index: 20;
+}
+
+.fun-note-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid rgba(24, 21, 28, 0.1);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: rgba(24, 21, 28, 0.62);
+}
+
+.fun-note-tag {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(24, 21, 28, 0.8);
+}
+
+.fun-note-body {
+  font-family: var(--font-serif);
+  font-size: clamp(1.08rem, 1.35vw, 1.26rem);
+  line-height: 1.28;
+  color: #141118;
+}
+
+/* ==========================================================================
+   SECTION 08: YEAR IN PICTURES (PHYSICAL INSTANT PRINT & CONTACT SHEET)
+   ========================================================================== */
+.pictures-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.film-roll-badge {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--sec-muted);
+  letter-spacing: 0.06em;
+}
+
+.pictures-stage-layout {
+  display: grid;
+  grid-template-columns: 1.05fr 1.15fr;
+  gap: clamp(0.9rem, 2.2vw, 1.85rem);
+  align-items: center;
+}
+
+.polaroid-spotlight-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.polaroid-frame-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 0.75rem 0.75rem 1.05rem;
+  border-radius: 4px;
+  background: #FAF7F2;
+  color: #181412;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.45);
+  transform: rotate(var(--polaroid-rot, -1.2deg));
+  transition: transform 0.4s var(--ease-bounce);
+  position: relative;
+}
+
+.polaroid-frame-card:hover {
+  transform: rotate(0deg) scale(1.015);
+}
+
+.polaroid-frame-card.is-flashing::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  animation: shutterFlash 0.35s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes shutterFlash {
+  0% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.polaroid-photo-window {
+  position: relative;
+  width: 100%;
+  height: clamp(175px, 28dvh, 250px);
+  overflow: hidden;
+  background: #1f1916;
+}
+
+.polaroid-photo-window img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.polaroid-date-burn {
+  position: absolute;
+  bottom: 0.5rem;
+  right: 0.65rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #ff9233;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  letter-spacing: 0.08em;
+}
+
+.polaroid-caption-area {
+  padding: 0.7rem 0.25rem 0.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.polaroid-caption-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.polaroid-title {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(1.3rem, 1.85vw, 1.6rem);
+  color: #181311;
+  line-height: 1.05;
+}
+
+.polaroid-location {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: #7c6a5e;
+}
+
+.polaroid-story {
+  font-size: 0.8rem;
+  color: #4a3f39;
+  line-height: 1.4;
+}
+
+/* Right Column: 35mm Contact Sheet Grid */
+.filmstrip-contact-sheet {
+  padding: clamp(0.75rem, 1.3vw, 1.05rem);
+  border-radius: 6px;
+  background: rgba(10, 8, 7, 0.72);
+  border: 1px solid var(--sec-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.film-sprocket-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.35rem;
+  opacity: 0.4;
+}
+
+.film-sprocket-bar span {
+  flex: 1;
+  height: 6px;
+  border-radius: 1px;
+  background: rgba(255, 249, 242, 0.28);
+}
+
+.contact-sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.55rem;
+}
+
+.contact-thumb-card {
+  position: relative;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #1f1916;
+  border: 2px solid transparent;
+  cursor: pointer;
+  aspect-ratio: 4 / 3;
+  transition: transform 0.22s ease, border-color 0.2s ease;
+}
+
+.contact-thumb-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: saturate(0.85) contrast(1.04);
+}
+
+.contact-thumb-card:hover,
+.contact-thumb-card.active {
+  border-color: var(--sec-accent);
+  transform: translateY(-2px);
+}
+
+.thumb-frame-num {
+  position: absolute;
+  top: 0.25rem;
+  left: 0.3rem;
+  padding: 0.08rem 0.32rem;
+  background: rgba(0, 0, 0, 0.7);
+  color: #f5b062;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+}
+
+.thumb-title-overlay {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 0.3rem 0.4rem;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.85), transparent);
+  color: #fff;
+  font-size: 0.68rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 860px) {
+  .pictures-stage-layout {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+  .polaroid-photo-window {
+    height: clamp(135px, 21dvh, 180px);
+  }
+  .contact-sheet-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .thumb-title-overlay {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   SECTION 09: YEAR IN SUMMARY (CLOSING LETTER & LP BACK-COVER SLEEVE)
+   ========================================================================== */
+.summary-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 1.1fr;
+  gap: clamp(1.2rem, 2.6vw, 2.4rem);
+  align-items: center;
+}
+
+.summary-closing-box {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.summary-letter-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding-right: 0.5rem;
+}
+
+.summary-letter-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  color: var(--sec-accent);
+  text-transform: uppercase;
+}
+
+.summary-letter-headline {
+  font-family: var(--font-serif);
+  font-size: clamp(1.85rem, 3vw, 2.6rem);
+  font-weight: 400;
+  line-height: 1.02;
+}
+
+.summary-letter-body {
+  font-size: clamp(0.88rem, 1.15vw, 1.02rem);
+  color: var(--sec-muted);
+  line-height: 1.58;
+}
+
+.summary-word-block {
+  margin-top: 0.35rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--sec-border);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.word-block-label {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  color: var(--sec-muted);
+}
+
+.word-block-serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(1.7rem, 2.6vw, 2.3rem);
+  color: var(--sec-accent);
+  line-height: 1;
+}
+
+/* LP Back-Cover Jacket Tracklist Card */
+.summary-backcover-card {
+  padding: clamp(1rem, 1.8vw, 1.45rem);
+  border-radius: 6px;
+  background: var(--sec-card-bg);
+  border: 1px solid var(--sec-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.backcover-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  border-bottom: 1.5px solid var(--sec-border);
+  padding-bottom: 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+.backcover-sub {
+  display: block;
+  font-size: 0.62rem;
+  color: var(--sec-muted);
+  margin-top: 0.12rem;
+}
+
+.backcover-cat {
+  font-size: 0.64rem;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--sec-border);
+  color: var(--sec-accent);
+}
+
+.receipt-tracklist {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  max-height: 46dvh;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.sleeve-side-divider {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--sec-accent);
+  padding: 0.15rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sleeve-track-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  font-size: 0.76rem;
+  padding: 0.24rem 0.35rem;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+
+.sleeve-track-row:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.sleeve-track-code {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--sec-accent);
+  width: 22px;
+  flex-shrink: 0;
+}
+
+.sleeve-track-chapter {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sleeve-track-dots {
+  flex: 1;
+  border-bottom: 1px dotted rgba(255, 255, 255, 0.18);
+  min-width: 14px;
+}
+
+.sleeve-track-song {
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  color: var(--sec-text);
+  white-space: nowrap;
+}
+
+.sleeve-track-song em {
+  color: var(--sec-muted);
+  font-size: 0.82rem;
+}
+
+.sleeve-track-time {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--sec-muted);
+  margin-left: 0.25rem;
+}
+
+@media (max-width: 860px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   BOTTOM-LEFT FORCED-SCROLL NAVIGATION BAR
+   ========================================================================== */
+.stage-nav-controls {
+  position: fixed;
+  bottom: clamp(0.85rem, 2.4vh, 1.5rem);
+  left: clamp(0.85rem, 2.5vw, 2.25rem);
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  z-index: 120;
+}
+
+.stage-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.52rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid var(--sec-border);
+  background: var(--sec-card-bg);
+  color: var(--sec-text);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(14px);
+  transition: all 0.25s var(--ease-bounce);
+}
+
+.stage-nav-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--sec-accent);
+}
+
+.stage-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.stage-nav-btn-primary {
+  background: var(--sec-accent);
+  color: #111;
+  border-color: var(--sec-accent);
+}
+
+.stage-swipe-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  background: var(--sec-card-bg);
+  border: 1px solid var(--sec-border);
+  backdrop-filter: blur(12px);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--sec-muted);
+}
+
+.swipe-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sec-accent);
+}
+
+@media (max-width: 680px) {
+  .stage-swipe-hint {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   PERSISTENT FLOATING VINYL DISC (BOTTOM-RIGHT ANCHOR ON EVERY SECTION)
+   ========================================================================== */
+.floating-disc-Dock {
+  position: fixed;
+  bottom: clamp(0.85rem, 2.4vh, 1.5rem);
+  right: clamp(0.85rem, 2.5vw, 2.25rem);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+/* Track change mini toast pill next to disc */
+.disc-track-toast {
+  position: absolute;
+  right: 88px;
+  bottom: 14px;
+  white-space: nowrap;
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(18, 16, 24, 0.9);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.74rem;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(14px) scale(0.95);
+  transition: all 0.35s var(--ease-bounce);
+}
+
+.disc-track-toast.is-visible {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+}
+
+.toast-prefix {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--sec-accent);
+}
+
+/* Floating Spinning Vinyl Disc Button */
+.floating-vinyl-btn {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  transition: transform 0.3s var(--ease-bounce);
+}
+
+.floating-vinyl-btn:hover {
+  transform: scale(1.09);
+}
+
+.vinyl-progress-svg {
+  position: absolute;
+  inset: -4px;
+  width: 84px;
+  height: 84px;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.vinyl-progress-bg {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.16);
+  stroke-width: 3;
+}
+
+.vinyl-progress-ring {
+  fill: none;
+  stroke: var(--sec-accent);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dasharray: 257.6;
+  stroke-dashoffset: 257.6;
+  transition: stroke-dashoffset 0.25s linear, stroke 0.4s ease;
+}
+
+.vinyl-disc-body {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at center, #111 0 14%, #1f1c24 15% 100%);
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.38),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.12);
+  position: relative;
+  display: grid;
+  place-items: center;
+  animation: spinRecord 6s linear infinite;
+  animation-play-state: paused;
+}
+
+body.is-audio-playing .vinyl-disc-body {
+  animation-play-state: running;
+}
+
+@keyframes spinRecord {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.vinyl-grooves {
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 6px rgba(255, 255, 255, 0.04);
+}
+
+.vinyl-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 40deg,
+    transparent 0deg,
+    rgba(255, 255, 255, 0.16) 35deg,
+    transparent 70deg,
+    transparent 180deg,
+    rgba(255, 255, 255, 0.14) 215deg,
+    transparent 250deg
+  );
+}
+
+.vinyl-center-label {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--sec-accent);
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border: 2px solid #16131a;
+}
+
+.vinyl-center-label img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vinyl-spindle-hole {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #111;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+/* Tonearm on Floating Disc */
+.vinyl-tonearm {
+  position: absolute;
+  top: 2px;
+  right: -4px;
+  width: 22px;
+  height: 28px;
+  border-right: 2.5px solid #e2e8f0;
+  border-bottom: 2.5px solid var(--sec-accent);
+  border-bottom-right-radius: 8px;
+  transform-origin: top right;
+  transform: rotate(-28deg);
+  transition: transform 0.4s var(--ease-spring);
+  pointer-events: none;
+}
+
+body.is-audio-playing .vinyl-tonearm {
+  transform: rotate(-4deg);
+}
+
+/* Floating Musical Notes rising from the Vinyl Disc */
+.vinyl-floating-notes {
+  position: absolute;
+  top: -16px;
+  left: 8px;
+  right: 8px;
+  height: 28px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+body.is-audio-playing .vinyl-floating-notes {
+  opacity: 1;
+}
+
+.vinyl-floating-notes span {
+  position: absolute;
+  font-size: 0.85rem;
+  color: var(--sec-accent);
+  animation: noteRise 2.4s ease-in-out infinite;
+}
+
+.vinyl-floating-notes span:nth-child(1) {
+  left: 10%;
+  animation-delay: 0s;
+}
+.vinyl-floating-notes span:nth-child(2) {
+  left: 50%;
+  animation-delay: 0.8s;
+}
+.vinyl-floating-notes span:nth-child(3) {
+  left: 80%;
+  animation-delay: 1.6s;
+}
+
+@keyframes noteRise {
+  0% {
+    transform: translateY(10px) scale(0.7);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-20px) rotate(18deg) scale(1.1);
+    opacity: 0;
+  }
+}
+
+/* ==========================================================================
+   EXPANDED RECORD SLEEVE POPOVER CARD (ON CLICK OF FLOATING DISC)
+   ========================================================================== */
+.disc-popover-card {
+  position: absolute;
+  bottom: 90px;
+  right: 0;
+  width: min(370px, calc(100vw - 1.5rem));
+  padding: 1.05rem;
+  border-radius: 24px;
+  background: rgba(18, 16, 24, 0.95);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(22px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(16px) scale(0.92);
+  transform-origin: bottom right;
+  transition:
+    opacity 0.32s var(--ease-spring),
+    transform 0.35s var(--ease-bounce);
+}
+
+.disc-popover-card.is-open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: nowrap;
+}
+
+.popover-badge-group {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  flex: 1;
+  flex-wrap: nowrap;
+}
+
+.popover-chip {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--sec-accent);
+  color: #111;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 195px;
+  flex-shrink: 1;
+}
+
+.popover-engine-badge {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: #a1a1aa;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.popover-close-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.popover-turntable-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.popover-sleeve-art {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--sec-accent), #2952ff);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.popover-sleeve-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 14px;
+  position: relative;
+  z-index: 2;
+}
+
+.sleeve-fallback-icon {
+  font-size: 1.7rem;
+}
+
+.popover-track-meta {
+  min-width: 0;
+}
+
+.popover-song-title {
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  line-height: 1.05;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.popover-song-artist {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--sec-accent);
+}
+
+.popover-song-album {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: #a1a1aa;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 16-Bar Live Equalizer inside Popover */
+.popover-equalizer {
+  height: 26px;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  padding: 0 4px;
+}
+
+.eq-bar {
+  flex: 1;
+  background: var(--sec-accent);
+  border-radius: 999px;
+  height: 20%;
+  transition: height 0.08s ease;
+}
+
+.popover-story-box {
+  padding: 0.6rem 0.75rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border-left: 3px solid var(--sec-accent);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.popover-lyric {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.95rem;
+  color: #fff;
+  margin-bottom: 0.2rem;
+}
+
+.popover-story {
+  color: #cbd5e1;
+}
+
+.popover-progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.time-stamp {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: #94a3b8;
+}
+
+.audio-scrub-slider,
+.audio-volume-slider {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  accent-color: var(--sec-accent);
+  cursor: pointer;
+  height: 4px;
+}
+
+.popover-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ctrl-play-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.52rem 0.85rem;
+  border-radius: 999px;
+  border: none;
+  background: var(--sec-accent);
+  color: #111;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease-bounce);
+}
+
+.ctrl-play-btn:hover {
+  transform: scale(1.03);
+}
+
+.ctrl-volume-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: 0 0 112px;
+  width: 112px;
+  max-width: 112px;
+  padding-right: 2px;
+  box-sizing: border-box;
+}
+
+.ctrl-Volume-slider,
+.audio-volume-slider {
+  flex: 1 1 0%;
+  width: 100%;
+  max-width: 78px;
+  min-width: 0;
+  margin: 0;
+}
+
+.ctrl-mute-btn {
+  background: none;
+  border: none;
+  color: #fff;
+  cursor: pointer;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.popover-engine-switcher {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 0.55rem;
+}
+
+.engine-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.45rem;
+}
+
+.engine-tab {
+  text-align: center;
+  padding: 0.32rem 0.4rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.engine-tab.active,
+.engine-tab:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  border-color: var(--sec-accent);
+}
+
+/* ==========================================================================
+   CUSTOM SECTION BUILDER & ADD NOTE MODALS
+   ========================================================================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 9, 14, 0.72);
+  backdrop-filter: blur(10px);
+  z-index: 500;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+
+.modal-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal-card {
+  width: min(650px, 96vw);
+  max-height: 90dvh;
+  overflow-y: auto;
+  padding: clamp(1.1rem, 2.5vw, 1.75rem);
+  border-radius: 24px;
+  background: #16141f;
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+}
+
+.modal-card-compact {
+  width: min(480px, 95vw);
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.modal-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--sec-accent);
+  font-weight: 700;
+}
+
+.modal-title {
+  font-family: var(--font-serif);
+  font-size: 1.8rem;
+  font-weight: 400;
+}
+
+.builder-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+}
+
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.65rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  font-size: 0.76rem;
+  color: #cbd5e1;
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+}
+
+.form-field select option {
+  background: #16141f;
+  color: #fff;
+}
+
+.modal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-top: 0.4rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.modal-footer-right {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.btn-primary {
+  padding: 0.58rem 1.15rem;
+  border-radius: 999px;
+  border: none;
+  background: var(--sec-accent);
+  color: #111;
+  font-weight: 800;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.btn-secondary {
+  padding: 0.55rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  font-weight: 600;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .form-grid-2,
+  .form-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   FULL-PAGE MUSIKA STUDIO EDITOR WORKSPACE
+   ========================================================================== */
+.studio-page-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100dvw;
+  height: 100dvh;
+  background: #100e16;
+  color: #f8fafc;
+  z-index: 450;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  user-select: text;
+}
+
+.studio-page-topbar {
+  height: 62px;
+  padding: 0 clamp(1rem, 2.5vw, 2rem);
+  background: #16141f;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-shrink: 0;
+}
+
+.studio-topbar-left,
+.studio-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.studio-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.studio-badge {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 0.2rem 0.55rem;
+  border-radius: 4px;
+  background: var(--sec-accent);
+  color: #111;
+}
+
+.studio-handle-label {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: #e2e8f0;
+}
+
+.studio-save-indicator {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 0.28rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(82, 183, 136, 0.14);
+  border: 1px solid rgba(82, 183, 136, 0.35);
+  color: #86efac;
+}
+
+.studio-save-indicator.is-saving {
+  background: rgba(245, 176, 20, 0.16);
+  border-color: rgba(245, 176, 20, 0.4);
+  color: #fde047;
+}
+
+.studio-page-workspace {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 315px 1fr;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Left Sidebar: Record Identity + Reorderable Chapter List */
+.studio-sidebar {
+  background: #13111b;
+  border-right: 1px solid rgba(255, 255, 255, 0.09);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem 0.85rem;
+  overflow-y: auto;
+}
+
+.studio-sidebar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.studio-sidebar-chapters {
+  flex: 1;
+  min-height: 0;
+}
+
+.studio-sidebar-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.25rem;
+}
+
+.studio-sidebar-heading {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.studio-mini-add-btn {
+  padding: 0.2rem 0.55rem;
+  border-radius: 4px;
+  border: 1px solid var(--sec-accent);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--sec-accent);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.studio-mini-add-btn:hover {
+  background: var(--sec-accent);
+  color: #111;
+}
+
+.studio-chapter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.studio-nav-item {
+  width: 100%;
+  text-align: left;
+  padding: 0.6rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.03);
+  color: #e2e8f0;
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  gap: 0.55rem;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.studio-nav-item:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.studio-nav-item.active {
+  background: rgba(232, 78, 27, 0.15);
+  border-color: var(--sec-accent);
+}
+
+.studio-nav-num {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--sec-accent);
+}
+
+.studio-nav-meta {
+  min-width: 0;
+}
+
+.studio-nav-meta strong {
+  display: block;
+  font-size: 0.82rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.studio-nav-meta span {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.63rem;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.studio-order-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.studio-order-btn {
+  width: 22px;
+  height: 18px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  font-size: 0.62rem;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.studio-order-btn:hover:not(:disabled) {
+  background: var(--sec-accent);
+  color: #111;
+  border-color: var(--sec-accent);
+}
+
+.studio-order-btn:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+/* Main Scrollable Studio Editor Canvas */
+.studio-main-canvas {
+  padding: clamp(1.25rem, 2.5vw, 2.25rem);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+}
+
+.studio-panel-card {
+  max-width: 920px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 1.35rem 1.5rem;
+  border-radius: 12px;
+  background: #171522;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.studio-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.studio-panel-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  color: var(--sec-accent);
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.studio-panel-title {
+  font-family: var(--font-serif);
+  font-size: 1.65rem;
+  font-weight: 400;
+  color: #fff;
+}
+
+.studio-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+/* Song Auto-Search Row inside Studio */
+.studio-song-search-bar {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.65rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+}
+
+.studio-song-search-bar input {
+  flex: 1;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(0, 0, 0, 0.25);
+  color: #fff;
+  font-size: 0.84rem;
+}
+
+/* Dynamic Content Item Sub-Cards inside Studio */
+.studio-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.studio-subitem-card {
+  padding: 0.95rem 1.05rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.studio-subitem-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+}
+
+.studio-subitem-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--sec-accent);
+}
+
+.studio-subitem-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.btn-mini-danger {
+  padding: 0.2rem 0.55rem;
+  border-radius: 4px;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  cursor: pointer;
+}
+
+.btn-mini-danger:hover {
+  background: rgba(239, 68, 68, 0.28);
+}
+
+.btn-reset-danger {
+  color: #fca5a5 !important;
+  border-color: rgba(248, 113, 113, 0.35) !important;
+  background: rgba(239, 68, 68, 0.1) !important;
+}
+
+.btn-reset-danger:hover {
+  background: rgba(239, 68, 68, 0.24) !important;
+  border-color: #f87171 !important;
+}
+
+.btn-confirm-destructive {
+  background: #ef4444 !important;
+  color: #fff !important;
+}
+
+.btn-confirm-destructive:hover {
+  background: #dc2626 !important;
+}
+
+.btn-mini-action {
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  cursor: pointer;
+}
+
+.studio-color-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.studio-color-row input[type="color"] {
+  width: 38px;
+  height: 34px;
+  padding: 2px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: transparent;
+  cursor: pointer;
+}
+
+@media (max-width: 860px) {
+  .studio-page-workspace {
+    grid-template-columns: 1fr;
+  }
+  .studio-sidebar {
+    max-height: 28dvh;
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .studio-save-indicator {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   HIGH-VOLUME CONTENT & MOBILE EDITORIAL EXCELLENCE LAYER (ALL 9 SECTIONS)
+   Ensures sections remain elegant on every phone screen & when 2x-3x more items are added
+   ========================================================================== */
+
+/* 1. Universal Custom Editorial Scrollbars for High-Volume Containers */
+.section-inner,
+.goals-ledger-grid,
+.goals-bento-grid,
+.crate-track-list,
+.learning-slips-grid,
+.projects-index-column,
+.project-gatefold-panel,
+.impact-postcards-row,
+.contact-sheet-grid,
+.receipt-tracklist,
+.disc-popover-card {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(150, 150, 150, 0.35) transparent;
+}
+
+.section-inner::-webkit-scrollbar,
+.goals-ledger-grid::-webkit-scrollbar,
+.crate-track-list::-webkit-scrollbar,
+.learning-slips-grid::-webkit-scrollbar,
+.projects-index-column::-webkit-scrollbar,
+.project-gatefold-panel::-webkit-scrollbar,
+.impact-postcards-row::-webkit-scrollbar,
+.contact-sheet-grid::-webkit-scrollbar,
+.receipt-tracklist::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.section-inner::-webkit-scrollbar-thumb,
+.goals-ledger-grid::-webkit-scrollbar-thumb,
+.crate-track-list::-webkit-scrollbar-thumb,
+.learning-slips-grid::-webkit-scrollbar-thumb,
+.projects-index-column::-webkit-scrollbar-thumb,
+.project-gatefold-panel::-webkit-scrollbar-thumb,
+.impact-postcards-row::-webkit-scrollbar-thumb,
+.contact-sheet-grid::-webkit-scrollbar-thumb,
+.receipt-tracklist::-webkit-scrollbar-thumb {
+  background: rgba(150, 150, 150, 0.35);
+  border-radius: 999px;
+}
+
+/* 2. Desktop High-Volume Bounds (When User Adds 10+ Goals, Tracks, Slips, Projects, Photos) */
+.goals-ledger-grid,
+.goals-bento-grid {
+  max-height: calc(100dvh - 255px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.crate-track-list {
+  max-height: clamp(195px, 36dvh, 330px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.learning-slips-grid {
+  max-height: calc(100dvh - 255px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.projects-index-column {
+  max-height: clamp(220px, 52dvh, 440px);
+  overflow-y: auto;
+}
+
+.project-gatefold-panel {
+  max-height: clamp(260px, 54dvh, 460px);
+  overflow-y: auto;
+}
+
+.impact-postcards-row {
+  max-height: clamp(185px, 38dvh, 340px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.contact-sheet-grid {
+  max-height: clamp(185px, 40dvh, 340px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* ==========================================================================
+   TABLET & MOBILE STAGE ARCHITECTURE (<= 860px)
+   ========================================================================== */
+@media (max-width: 860px) {
+  :root {
+    --topbar-h: 96px;
+    --bottombar-h: 64px;
+  }
+
+  /* Two-Tier Mobile Editorial Header: Brand + Actions on Row 1, Chapter Rail on Row 2 */
+  .musika-topbar {
+    height: var(--topbar-h);
+    padding: 0.45rem 0.85rem;
+    flex-wrap: wrap;
+    align-content: space-between;
+    gap: 0.3rem;
+  }
+
+  .topbar-brand {
+    order: 1;
+    padding: 0.28rem 0.65rem;
+  }
+
+  .brand-title {
+    font-size: 1.08rem;
+  }
+
+  .topbar-actions {
+    order: 2;
+    gap: 0.32rem;
+    margin-left: auto;
+  }
+
+  .topbar-actions .btn-pill {
+    padding: 0.34rem 0.68rem;
+    font-size: 0.72rem;
+  }
+
+  .owner-mode-pill {
+    display: none;
+  }
+
+  .btn-icon-circle {
+    width: 32px;
+    height: 32px;
+    font-size: 0.68rem;
+  }
+
+  .tracklist-nav {
+    order: 3;
+    width: 100%;
+    max-width: 100%;
+    padding: 0.22rem 0.4rem;
+    justify-content: flex-start;
+  }
+
+  .track-dot-btn {
+    padding: 0.22rem 0.5rem;
+    font-size: 0.68rem;
+  }
+
+  .track-dot-btn.active .dot-title {
+    display: inline;
+  }
+
+  /* Stage & Section Inner Container on Mobile */
+  .musika-section {
+    padding: calc(var(--topbar-h) + 0.35rem) 0.95rem calc(var(--bottombar-h) + 0.35rem);
+    justify-content: flex-start;
+  }
+
+  .section-inner {
+    max-height: calc(100dvh - var(--topbar-h) - var(--bottombar-h) - 0.5rem);
+    height: 100%;
+    justify-content: flex-start;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding-right: 2px;
+    gap: 0.65rem;
+  }
+
+  .section-header-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+    padding-bottom: 0.38rem;
+    flex-shrink: 0;
+  }
+
+  .section-title {
+    font-size: clamp(1.75rem, 6.5vw, 2.35rem);
+  }
+
+  .section-subtitle {
+    font-size: 0.8rem;
+    line-height: 1.36;
+  }
+
+  .section-soundtrack-pill {
+    padding: 0.26rem 0.62rem;
+    font-size: 0.65rem;
+    align-self: flex-start;
+  }
+
+  /* ------------------------------------------------------------------------
+     01. INTRODUCTION ON MOBILE (COMPACT GATEFOLD SLEEVE + HERO)
+     ------------------------------------------------------------------------ */
+  .intro-grid {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .intro-catalog-line {
+    margin-bottom: 0.35rem;
+  }
+
+  .intro-display-title {
+    font-size: clamp(2.25rem, 9.5vw, 3.2rem);
+    margin-bottom: 0.45rem;
+  }
+
+  .intro-lead {
+    font-size: 0.85rem;
+    line-height: 1.45;
+    margin-bottom: 0.7rem;
+  }
+
+  .intro-cta-row {
+    gap: 0.5rem;
+    margin-bottom: 0.65rem;
+  }
+
+  .btn-drop-needle,
+  .btn-explore-chapters {
+    padding: 0.56rem 0.95rem;
+    font-size: 0.8rem;
+  }
+
+  .intro-liner-strip {
+    padding-top: 0.45rem;
+    font-size: 0.64rem;
+    gap: 0.4rem;
+  }
+
+  /* Horizontal Gatefold Mini-Sleeve on Mobile so Vinyl Jacket never overflows */
+  .lp-jacket-assembly {
+    padding-right: 48px;
+    max-width: 360px;
+  }
+
+  .lp-cardboard-sleeve {
+    max-width: 100%;
+    padding: 0.65rem 0.8rem;
+    display: grid;
+    grid-template-columns: 68px 1fr;
+    align-items: center;
+    gap: 0.7rem;
+  }
+
+  .lp-sleeve-top-meta {
+    grid-column: 1 / -1;
+    font-size: 0.56rem;
+  }
+
+  .lp-sleeve-art-frame {
+    height: 68px;
+    width: 68px;
+  }
+
+  .lp-sleeve-art-placeholder {
+    font-size: 1.4rem;
+  }
+
+  .lp-sleeve-title-block .callout-song {
+    font-size: 1.25rem;
+  }
+
+  .lp-sliding-vinyl-disc {
+    width: 108px;
+    height: 108px;
+    right: 2px;
+  }
+
+  .lp-liner-caption {
+    padding-left: 0.6rem;
+    gap: 0.25rem;
+  }
+
+  .lp-liner-caption p {
+    font-size: 0.88rem;
+  }
+
+  /* ------------------------------------------------------------------------
+     02. YEAR IN GOALS ON MOBILE (SCROLLABLE FIELD LEDGER)
+     ------------------------------------------------------------------------ */
+  .goals-toolbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+    flex-shrink: 0;
+  }
+
+  .goals-pull-quote {
+    font-size: 0.95rem;
+    line-height: 1.28;
+  }
+
+  .goals-filter-pills {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+  }
+
+  .filter-pill-btn {
+    white-space: nowrap;
+    padding: 0.24rem 0.6rem;
+    font-size: 0.66rem;
+  }
+
+  .goals-ledger-grid,
+  .goals-bento-grid {
+    grid-template-columns: 1fr;
+    max-height: none;
+    overflow-y: visible;
+    gap: 0.55rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .goal-ledger-card,
+  .goal-card {
+    padding: 0.7rem 0.85rem;
+  }
+
+  /* ------------------------------------------------------------------------
+     03. YEAR IN MUSIC ON MOBILE (3-COL STAT BANNER + TRACKLIST)
+     ------------------------------------------------------------------------ */
+  .music-stage-layout {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+
+  .music-poster-column {
+    padding-right: 0;
+    padding-bottom: 0.45rem;
+    border-right: none;
+    border-bottom: 1px solid var(--sec-border);
+  }
+
+  .music-poster-header {
+    padding-bottom: 0.3rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .music-poster-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.45rem;
+  }
+
+  .music-poster-row {
+    padding: 0.25rem 0.35rem 0.25rem 0;
+    border-bottom: none;
+    border-right: 1px dashed rgba(255, 255, 255, 0.12);
+  }
+
+  .music-poster-row:last-child {
+    border-right: none;
+  }
+
+  .music-stat-label {
+    font-size: 0.56rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .music-stat-value {
+    font-size: clamp(1.15rem, 4.4vw, 1.55rem);
+  }
+
+  .music-stat-sub {
+    font-size: 0.64rem;
+    line-height: 1.2;
+  }
+
+  .crate-track-list {
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .crate-track-row {
+    grid-template-columns: 28px 1fr auto auto;
+    gap: 0.5rem;
+    padding: 0.45rem 0.35rem;
+  }
+
+  .crate-song-info strong {
+    font-size: 1.02rem;
+  }
+
+  /* ------------------------------------------------------------------------
+     04. YEAR IN LEARNING ON MOBILE (SWIPEABLE TABS + DOG-EARED SLIPS)
+     ------------------------------------------------------------------------ */
+  .learning-tabs-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0.85rem;
+    scrollbar-width: none;
+    flex-shrink: 0;
+  }
+
+  .learning-tab-btn {
+    white-space: nowrap;
+    font-size: 0.68rem;
+    padding: 0.32rem 0.1rem 0.45rem;
+  }
+
+  .learning-slips-grid {
+    grid-template-columns: 1fr;
+    max-height: none;
+    overflow-y: visible;
+    gap: 0.55rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .learning-slip-card {
+    padding: 0.75rem 0.9rem;
+  }
+
+  /* ------------------------------------------------------------------------
+     05. PROJECTS ON MOBILE (HORIZONTAL SNAP SELECTOR + GATEFOLD SHEET)
+     ------------------------------------------------------------------------ */
+  .projects-showcase-stage {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+
+  .projects-index-column {
+    flex-direction: row;
+    overflow-x: auto;
+    max-height: none;
+    gap: 0.45rem;
+    border-top: none;
+    padding-bottom: 0.2rem;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    flex-shrink: 0;
+  }
+
+  .projects-index-header {
+    display: none;
+  }
+
+  .project-index-row {
+    flex: 0 0 auto;
+    min-width: 185px;
+    max-width: 225px;
+    padding: 0.48rem 0.65rem;
+    border: 1px solid var(--sec-border);
+    border-radius: 6px;
+    background: var(--sec-card-bg);
+    scroll-snap-align: start;
+  }
+
+  .project-index-row.active {
+    border-color: var(--sec-accent);
+    background: rgba(229, 165, 53, 0.14);
+    padding-left: 0.65rem;
+  }
+
+  .project-gatefold-panel {
+    padding: 0.85rem 1rem;
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .spotlight-title {
+    font-size: 1.45rem;
+    margin-top: 0.4rem;
+  }
+
+  .gatefold-notes-ledger {
+    grid-template-columns: 1fr;
+    gap: 0.4rem;
+    margin-top: 0.65rem;
+    padding-top: 0.55rem;
+  }
+
+  .gatefold-note-col {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.45rem;
+  }
+
+  /* ------------------------------------------------------------------------
+     06. YEAR IN IMPACT ON MOBILE (2x2 STAT RIBBON + HORIZONTAL POSTCARD DECK)
+     ------------------------------------------------------------------------ */
+  .impact-editorial-ribbon {
+    grid-template-columns: repeat(2, 1fr);
+    flex-shrink: 0;
+  }
+
+  .impact-ribbon-col {
+    padding: 0.48rem 0.6rem;
+    border-bottom: 1px solid var(--sec-border);
+  }
+
+  .impact-ribbon-col:nth-child(2n) {
+    border-right: none;
+  }
+
+  .impact-big-num {
+    font-size: 1.5rem;
+  }
+
+  .impact-label {
+    font-size: 0.7rem;
+  }
+
+  /* Horizontal Snap-Scroll Postcard Carousel on Mobile (Handles 3 to 15+ Postcards in Constant Height!) */
+  .impact-postcards-row {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    gap: 0.75rem;
+    max-height: none;
+    padding-bottom: 0.35rem;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .impact-postcard {
+    flex: 0 0 min(82vw, 310px);
+    scroll-snap-align: center;
+    padding: 0.85rem 1rem;
+  }
+
+  /* ------------------------------------------------------------------------
+     07. FUN ON MOBILE (COMPACT DUAL-LANE FLOWING STICKY NOTES)
+     ------------------------------------------------------------------------ */
+  .fun-note-card {
+    width: clamp(200px, 60vw, 245px);
+    padding: 0.75rem 0.9rem;
+    gap: 0.4rem;
+  }
+
+  .fun-note-body {
+    font-size: 0.98rem;
+    line-height: 1.25;
+  }
+
+  /* ------------------------------------------------------------------------
+     08. YEAR IN PICTURES ON MOBILE (INSTANT PRINT + HORIZONTAL 35MM FILM REEL)
+     ------------------------------------------------------------------------ */
+  .pictures-stage-layout {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+
+  .polaroid-frame-card {
+    max-width: 340px;
+    padding: 0.55rem 0.55rem 0.8rem;
+  }
+
+  .polaroid-photo-window {
+    height: clamp(140px, 22dvh, 195px);
+  }
+
+  .polaroid-title {
+    font-size: 1.2rem;
+  }
+
+  .polaroid-story {
+    font-size: 0.76rem;
+  }
+
+  /* Horizontal 35mm Filmstrip Reel on Mobile (Handles 6 to 30+ Photos Seamlessly!) */
+  .filmstrip-contact-sheet {
+    padding: 0.5rem 0.65rem;
+    gap: 0.38rem;
+  }
+
+  .contact-sheet-grid {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    gap: 0.5rem;
+    max-height: none;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .contact-thumb-card {
+    flex: 0 0 88px;
+    height: 64px;
+    scroll-snap-align: start;
+  }
+
+  /* ------------------------------------------------------------------------
+     09. YEAR IN SUMMARY ON MOBILE (CLOSING LETTER + LP BACK-COVER)
+     ------------------------------------------------------------------------ */
+  .summary-grid {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .summary-letter-headline {
+    font-size: 1.65rem;
+  }
+
+  .summary-letter-body {
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+
+  .word-block-serif {
+    font-size: 1.5rem;
+  }
+
+  .summary-backcover-card {
+    padding: 0.8rem 0.95rem;
+  }
+
+  .receipt-tracklist {
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .sleeve-track-row {
+    font-size: 0.72rem;
+    padding: 0.2rem 0.25rem;
+  }
+
+  .sleeve-track-song {
+    font-size: 0.82rem;
+    max-width: 44vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ------------------------------------------------------------------------
+     BOTTOM CONTROLS & FLOATING VINYL DISC ON MOBILE
+     ------------------------------------------------------------------------ */
+  .stage-nav-controls {
+    bottom: 0.65rem;
+    left: 0.75rem;
+    gap: 0.4rem;
+  }
+
+  .stage-nav-btn {
+    padding: 0.42rem 0.78rem;
+    font-size: 0.72rem;
+  }
+
+  .floating-disc-Dock {
+    bottom: 0.55rem;
+    right: 0.75rem;
+  }
+
+  .floating-vinyl-btn {
+    width: 60px;
+    height: 60px;
+  }
+
+  .vinyl-progress-svg {
+    width: 68px;
+    height: 68px;
+  }
+
+  .vinyl-disc-body {
+    width: 56px;
+    height: 56px;
+  }
+
+  .vinyl-center-label {
+    width: 22px;
+    height: 22px;
+  }
+
+  .disc-track-toast {
+    right: 68px;
+    bottom: 10px;
+    font-size: 0.66rem;
+    padding: 0.32rem 0.65rem;
+    max-width: 56vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .disc-popover-card {
+    bottom: 72px;
+    right: 0;
+    width: min(348px, calc(100dvw - 1.5rem));
+    max-height: calc(100dvh - 180px);
+    overflow-y: auto;
+    padding: 0.9rem;
+    gap: 0.6rem;
+  }
+}

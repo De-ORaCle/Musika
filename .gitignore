@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Local development database cache & environment variables
+.local-d1-store.json
+.wrangler/
+.dev.vars
+.env
+.env.*
+
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
+*.log

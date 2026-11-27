@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MUSIKA ’26 — Interactive Musical End-of-Year Review</title>
+  <meta name="description" content="Musika is an interactive, section-by-section musical Year in Wrapped template." />
+
+  <!-- Editorial & Playful Google Fonts: Instrument Serif + Plus Jakarta Sans + Space Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="./css/styles.css?v=17" />
+</head>
+<body>
+  <!-- Subtle Ambient Vinyl Grain Overlay -->
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <!-- Top Editorial Header Bar -->
+  <header class="musika-topbar" id="musika-topbar">
+    <div class="topbar-brand" id="brand-home-btn" role="button" tabindex="0" title="Back to Opening Track">
+      <span class="brand-vinyl-dot"></span>
+      <span class="brand-title" id="topbar-title">MUSIKA ’26</span>
+      <span class="brand-tag" id="topbar-chapter-pill">01 / 09</span>
+    </div>
+
+    <!-- Tracklist Rail (Quick Section Dots) -->
+    <nav class="tracklist-nav" id="tracklist-nav" aria-label="Year Chapters"></nav>
+
+    <!-- Actions: Dynamic Visitor vs. Authenticated Owner Controls -->
+    <div class="topbar-actions" id="topbar-actions">
+      <!-- Shown when viewing a user's review or template -->
+      <span class="owner-mode-pill" id="owner-mode-pill" hidden></span>
+
+      <!-- Visitor CTAs: Separate Sign In & Create Your Own buttons -->
+      <button class="btn-pill" id="open-login-btn" type="button" title="Sign in to your existing Musika account">
+        <span>Sign In</span>
+      </button>
+      <button class="btn-pill btn-accent-cta" id="open-auth-btn" type="button" title="Create your own Year-in-Review">
+        <span id="open-auth-btn-label">Create Your Own ↗</span>
+      </button>
+
+      <!-- Owner Studio Controls (ONLY shown when logged in & viewing your own @username review) -->
+      <button class="btn-pill btn-accent-cta" id="open-studio-btn" type="button" title="Open full-page Studio Editor to edit all sections, music & arrangements" hidden>
+        <span>Edit Review Studio</span>
+      </button>
+      <button class="btn-pill btn-add-section" id="open-builder-btn" type="button" title="Quickly add a new chapter" hidden>
+        <span>＋ Add Chapter</span>
+      </button>
+      <button class="btn-pill" id="share-review-btn" type="button" title="Copy your shareable public review link" hidden>
+        <span id="share-review-btn-label">Share Link ↗</span>
+      </button>
+      <button class="btn-pill" id="logout-btn" type="button" title="Sign Out" hidden>
+        <span>Sign Out</span>
+      </button>
+
+      <button class="btn-icon-circle" id="quick-mute-btn" type="button" title="Toggle Mute (M)" aria-label="Toggle Mute">
+        <span id="quick-mute-icon">ON</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Forced-Scroll Full-Viewport Stage Container -->
+  <main class="musika-stage" id="musika-stage" aria-live="polite"></main>
+
+  <!-- Bottom-Left Forced-Scroll Controls (Click or Swipe Indicator) -->
+  <div class="stage-nav-controls" id="stage-nav-controls">
+    <button class="stage-nav-btn" id="prev-section-btn" type="button" aria-label="Previous Section" title="Previous Section (↑)">
+      <span class="nav-arrow">↑</span>
+      <span class="nav-label">Prev</span>
+    </button>
+    <div class="stage-swipe-hint" id="stage-swipe-hint">
+      <span class="swipe-dot"></span>
+      <span id="next-track-teaser">Next: Year in Goals</span>
+    </div>
+    <button class="stage-nav-btn stage-nav-btn-primary" id="next-section-btn" type="button" aria-label="Next Section" title="Next Section (↓)">
+      <span class="nav-label">Next Track</span>
+      <span class="nav-arrow">↓</span>
+    </button>
+  </div>
+
+  <!-- Persistent Bottom-Right Floating Vinyl Disc & Expandable Sleeve Drawer -->
+  <aside class="floating-disc-Dock" id="floating-disc-dock" aria-label="Section Music Player">
+    <!-- Toast Banner when Section Changes -->
+    <div class="disc-track-toast" id="disc-track-toast">
+      <span class="toast-prefix">♪ NOW SPINNING</span>
+      <strong class="toast-song" id="toast-song-title">Youth — Glass Animals</strong>
+    </div>
+
+    <!-- Expanded Record Sleeve Popover Card -->
+    <div class="disc-popover-card" id="disc-popover-card" aria-hidden="true">
+      <div class="popover-header">
+        <div class="popover-badge-group">
+          <span class="popover-chip" id="popover-section-chip">01 • INTRO</span>
+          <span class="popover-engine-badge" id="popover-engine-badge">▶ 1-Min Cut</span>
+        </div>
+        <button class="popover-close-btn" id="close-popover-btn" type="button" aria-label="Close Music Card">✕</button>
+      </div>
+
+      <div class="popover-turntable-row">
+        <div class="popover-sleeve-art" id="popover-sleeve-art">
+          <img id="popover-cover-img" src="" alt="Album Cover" hidden />
+          <span class="sleeve-fallback-icon" id="sleeve-fallback-icon">💿</span>
+          <div class="mini-spinning-record" id="popover-mini-record"></div>
+        </div>
+        <div class="popover-track-meta">
+          <div class="popover-song-title" id="popover-song-title">Youth</div>
+          <div class="popover-song-artist" id="popover-song-artist">Glass Animals</div>
+          <div class="popover-song-album" id="popover-song-album">How to Be a Human Being</div>
+        </div>
+      </div>
+
+      <!-- Equalizer Bars -->
+      <div class="popover-equalizer" id="popover-equalizer" aria-hidden="true"></div>
+
+      <!-- Why this song fits this section -->
+      <blockquote class="popover-story-box">
+        <p class="popover-lyric" id="popover-lyric">“Boy, you're gonna be a big star…”</p>
+        <p class="popover-story" id="popover-story">Warm, nostalgic, and full of kinetic pulse.</p>
+      </blockquote>
+
+      <!-- Scrub Progress Bar -->
+      <div class="popover-progress-wrap">
+        <span class="time-stamp" id="audio-time-current">0:00</span>
+        <input
+          type="range"
+          id="audio-scrub-slider"
+          class="audio-scrub-slider"
+          min="0"
+          max="100"
+          value="0"
+          aria-label="Seek Track"
+        />
+        <span class="time-stamp" id="audio-time-total">1:00</span>
+      </div>
+
+      <!-- Playback & Volume Controls -->
+      <div class="popover-controls-row">
+        <button class="ctrl-play-btn" id="popover-play-btn" type="button">
+          <span id="popover-play-icon">▶</span>
+          <span id="popover-play-text">Spin Track</span>
+        </button>
+
+        <div class="ctrl-volume-wrap">
+          <button class="ctrl-mute-btn" id="popover-mute-btn" type="button" aria-label="Mute">🔊</button>
+          <input
+            type="range"
+            id="audio-volume-slider"
+            class="audio-volume-slider"
+            min="0"
+            max="1"
+            step="0.02"
+            value="0.8"
+            aria-label="Volume"
+          />
+        </div>
+      </div>
+
+      <!-- Dual Engine Mode Switcher -->
+      <div class="popover-engine-switcher">
+        <div class="engine-tabs" role="tablist" aria-label="Audio Source Engine">
+          <button class="engine-tab active" data-engine="youtube" type="button" title="True 1-minute active hook song stream">
+            ▶ 1-Min Hook
+          </button>
+          <button class="engine-tab" data-engine="youtube-full" type="button" title="Full-length uncut song stream">
+            ● Full Track
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- The Floating Vinyl Disc Button -->
+    <button
+      class="floating-vinyl-btn"
+      id="floating-vinyl-btn"
+      type="button"
+      aria-expanded="false"
+      aria-label="See what music is playing in this section"
+      title="Click to see what music is playing"
+    >
+      <svg class="vinyl-progress-svg" viewBox="0 0 88 88" aria-hidden="true">
+        <circle class="vinyl-progress-bg" cx="44" cy="44" r="41"></circle>
+        <circle class="vinyl-progress-ring" id="vinyl-progress-ring" cx="44" cy="44" r="41"></circle>
+      </svg>
+
+      <div class="vinyl-disc-body" id="vinyl-disc-body">
+        <div class="vinyl-grooves"></div>
+        <div class="vinyl-sheen"></div>
+        <div class="vinyl-center-label" id="vinyl-center-label">
+          <img id="vinyl-center-img" src="" alt="" hidden />
+          <div class="vinyl-spindle-hole"></div>
+        </div>
+      </div>
+
+      <!-- Tonearm indicator -->
+      <div class="vinyl-tonearm" id="vinyl-tonearm"></div>
+
+      <!-- Floating musical notes emitter -->
+      <div class="vinyl-floating-notes" id="vinyl-floating-notes" aria-hidden="true">
+        <span>♪</span>
+        <span>♫</span>
+        <span>♩</span>
+      </div>
+    </button>
+  </aside>
+
+  <!-- Custom Section Builder / Template Customizer Modal -->
+  <div class="modal-backdrop" id="builder-modal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="builder-modal-title">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">MUSIKA TEMPLATE STUDIO</span>
+          <h2 class="modal-title" id="builder-modal-title">Add Your Own Chapter to the Record</h2>
+        </div>
+        <button class="popover-close-btn" id="close-builder-btn" type="button" aria-label="Close Modal">✕</button>
+      </div>
+
+      <form id="add-section-form" class="builder-form">
+        <div class="form-grid-2">
+          <label class="form-field">
+            <span>Section Title *</span>
+            <input type="text" id="custom-sec-title" placeholder="e.g. Year in Travel, Fitness, Love..." required />
+          </label>
+          <label class="form-field">
+            <span>Chapter Category / Side Label</span>
+            <input type="text" id="custom-sec-category" placeholder="e.g. Bonus Track • Adventures" />
+          </label>
+        </div>
+
+        <label class="form-field">
+          <span>Section Subtitle / Reflection *</span>
+          <input type="text" id="custom-sec-subtitle" placeholder="A one-line reflection for this chapter of your year..." required />
+        </label>
+
+        <div class="form-grid-3">
+          <label class="form-field">
+            <span>Song Title *</span>
+            <input type="text" id="custom-song-title" placeholder="e.g. Midnight City" required />
+          </label>
+          <label class="form-field">
+            <span>Artist *</span>
+            <input type="text" id="custom-song-artist" placeholder="e.g. M83" required />
+          </label>
+          <label class="form-field">
+            <span>YouTube Video ID (Optional)</span>
+            <input type="text" id="custom-song-yt" placeholder="e.g. dX3k_QDnzHE" />
+          </label>
+        </div>
+
+        <label class="form-field">
+          <span>Why This Song Fits This Chapter (Liner Note)</span>
+          <input type="text" id="custom-song-story" placeholder="Every airport terminal and late-night train ride felt like this synth riff..." />
+        </label>
+
+        <div class="form-grid-2">
+          <label class="form-field">
+            <span>Interactive Display Style</span>
+            <select id="custom-sec-layout">
+              <option value="notes">Flowing Note Gallery (Like 'Fun')</option>
+              <option value="cards">Milestone & Story Cards (Like 'Goals')</option>
+              <option value="showcase">Spotlight Showcase + Stats</option>
+            </select>
+          </label>
+
+          <label class="form-field">
+            <span>Playful Theme Palette</span>
+            <select id="custom-sec-palette">
+              <option value="sunset">Tangerine Sunset & Cream</option>
+              <option value="neon">Neon Obsidian & Acid Lime</option>
+              <option value="pastel">Bubblegum & Butter Pop</option>
+              <option value="emerald">Alpine Emerald & Amber</option>
+              <option value="cosmic">Cosmic Indigo & Cyber Mint</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="form-field">
+          <span>Highlights or Notes (One per line — format: Title | Note or just a memory note)</span>
+          <textarea
+            id="custom-sec-items"
+            rows="4"
+            placeholder="Lisbon Sunrise | Watched the tram roll by at 6 AM with a warm pastel de nata.&#10;Kyoto Rain | Walked 22,000 steps through bamboo forests in the mist.&#10;First Solo Surf | Stood up on the board on my 9th try!"
+          ></textarea>
+        </label>
+
+        <div class="modal-footer">
+          <button class="btn-secondary" id="reset-default-sections-btn" type="button" title="Reset to original 8 sections">
+            ↺ Reset Defaults
+          </button>
+          <div class="modal-footer-right">
+            <button class="btn-secondary" id="export-config-btn" type="button">⬇ Export JSON</button>
+            <button class="btn-primary" type="submit">💿 Press Chapter to Vinyl</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Quick Add Note Modal for the "Fun" Flowing Gallery -->
+  <div class="modal-backdrop" id="fun-note-modal" aria-hidden="true">
+    <div class="modal-card modal-card-compact" role="dialog" aria-modal="true" aria-labelledby="fun-note-modal-title">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">TRACK 07 • FLOWING MEMORY STREAM</span>
+          <h2 class="modal-title" id="fun-note-modal-title">Pin a Note to the Fun Wall</h2>
+        </div>
+        <button class="popover-close-btn" id="close-fun-note-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <form id="add-fun-note-form" class="builder-form">
+        <div class="form-grid-2">
+          <label class="form-field">
+            <span>Date / Moment</span>
+            <input type="text" id="fun-note-date" placeholder="e.g. AUG 19 • 1:00 AM" required />
+          </label>
+          <label class="form-field">
+            <span>Vibe Tag & Emoji</span>
+            <input type="text" id="fun-note-tag" placeholder="e.g. Side Quest 🛼" required />
+          </label>
+        </div>
+        <label class="form-field">
+          <span>Your Note *</span>
+          <textarea id="fun-note-text" rows="3" placeholder="Write the funny, candid, or chaotic memory you want floating on the wall..." required></textarea>
+        </label>
+        <div class="modal-footer">
+          <div></div>
+          <button class="btn-primary" type="submit">📌 Pin Note to Gallery</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Quick Add Photo Modal for "Year in Pictures" -->
+  <div class="modal-backdrop" id="pictures-modal" aria-hidden="true">
+    <div class="modal-card modal-card-compact" role="dialog" aria-modal="true" aria-labelledby="pictures-modal-title">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">TRACK 08 • 35MM CONTACT SHEET</span>
+          <h2 class="modal-title" id="pictures-modal-title">Develop a New Snapshot</h2>
+        </div>
+        <button class="popover-close-btn" id="close-pictures-modal-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <form id="add-picture-form" class="builder-form">
+        <div class="form-grid-2">
+          <label class="form-field">
+            <span>Photo Title *</span>
+            <input type="text" id="pic-title-input" placeholder="e.g. Sunset at the Pier" required />
+          </label>
+          <label class="form-field">
+            <span>Location / Tag</span>
+            <input type="text" id="pic-location-input" placeholder="e.g. Lagos • Golden Hour" required />
+          </label>
+        </div>
+        <div class="form-grid-2">
+          <label class="form-field">
+            <span>Date / Moment</span>
+            <input type="text" id="pic-date-input" placeholder="e.g. NOV 22 • 6:15 PM" required />
+          </label>
+          <label class="form-field">
+            <span>Upload Local Photo</span>
+            <input type="file" id="pic-file-input" accept="image/*" />
+          </label>
+        </div>
+        <label class="form-field">
+          <span>Or Paste Image URL (Optional if uploading file)</span>
+          <input type="url" id="pic-url-input" placeholder="https://images.unsplash.com/..." />
+        </label>
+        <label class="form-field">
+          <span>Polaroid Story / Caption *</span>
+          <textarea id="pic-caption-input" rows="2" placeholder="The story behind this frame..." required></textarea>
+        </label>
+        <div class="modal-footer">
+          <div></div>
+          <button class="btn-primary" type="submit">📸 Develop to Filmstrip</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Account Sign-Up & Sign-In Modal -->
+  <div class="modal-backdrop" id="auth-modal" aria-hidden="true">
+    <div class="modal-card modal-card-compact" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">MUSIKA CLOUD STUDIO • CLOUDFLARE D1</span>
+          <h2 class="modal-title" id="auth-modal-title">Press Your Own Year to Vinyl</h2>
+        </div>
+        <button class="popover-close-btn" id="close-auth-modal-btn" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div class="auth-tab-strip">
+        <button class="auth-mode-tab active" data-auth-tab="signup" type="button">Create Account</button>
+        <button class="auth-mode-tab" data-auth-tab="login" type="button">Sign In</button>
+      </div>
+
+      <div class="auth-error-banner" id="auth-error-banner" hidden></div>
+
+      <!-- Sign Up Form -->
+      <form id="signup-form" class="builder-form">
+        <div class="form-grid-2">
+          <label class="form-field">
+            <span>Your Display Name *</span>
+            <input type="text" id="signup-display-name" placeholder="e.g. Maya Lin" required />
+          </label>
+          <label class="form-field">
+            <span>Unique Handle (@username) *</span>
+            <input type="text" id="signup-username" placeholder="e.g. maya" pattern="[a-zA-Z0-9_-]{2,28}" required />
+          </label>
+        </div>
+        <div class="form-grid-2">
+          <label class="form-field">
+            <span>Email Address *</span>
+            <input type="email" id="signup-email" placeholder="maya@example.com" required />
+          </label>
+          <label class="form-field">
+            <span>Password (min 6 chars) *</span>
+            <input type="password" id="signup-password" placeholder="••••••••" minlength="6" required />
+          </label>
+        </div>
+        <div class="form-grid-2">
+          <label class="form-field">
+            <span>Review Year</span>
+            <input type="text" id="signup-year" value="2026" required />
+          </label>
+          <label class="form-field">
+            <span>Opening Bio / Vibe Note</span>
+            <input type="text" id="signup-bio" placeholder="365 days of music, milestones, and memories..." />
+          </label>
+        </div>
+        <div class="modal-footer">
+          <span style="font-size:0.72rem;color:#94a3b8;">Your review gets a unique link: <code>/?u=username</code></span>
+          <button class="btn-primary" id="signup-submit-btn" type="submit">💿 Create My Musika</button>
+        </div>
+      </form>
+
+      <!-- Sign In Form -->
+      <form id="login-form" class="builder-form" hidden>
+        <label class="form-field">
+          <span>Username or Email *</span>
+          <input type="text" id="login-identifier" placeholder="@username or email@example.com" required />
+        </label>
+        <label class="form-field">
+          <span>Password *</span>
+          <input type="password" id="login-password" placeholder="••••••••" required />
+        </label>
+        <div class="modal-footer">
+          <button class="btn-secondary" id="back-to-template-btn" type="button">View Default Template</button>
+          <button class="btn-primary" id="login-submit-btn" type="submit">🔑 Sign In to Studio</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       FULL-PAGE MUSIKA STUDIO EDITOR WORKSPACE (EDIT EVERY SECTION, SONG & ARRANGEMENT)
+       ======================================================================== -->
+  <section class="studio-page-overlay" id="musika-studio-page" aria-hidden="true" hidden>
+    <!-- Studio Top Bar -->
+    <header class="studio-page-topbar">
+      <div class="studio-topbar-left">
+        <button class="btn-pill" id="close-studio-page-btn" type="button">
+          <span>← Back to Live Review</span>
+        </button>
+        <div class="studio-title-group">
+          <span class="studio-badge">MUSIKA STUDIO</span>
+          <strong class="studio-handle-label" id="studio-handle-label">@username</strong>
+        </div>
+      </div>
+
+      <div class="studio-save-indicator" id="studio-save-indicator">
+        All changes synced
+      </div>
+
+      <div class="studio-topbar-right">
+        <button class="btn-secondary btn-reset-danger" id="studio-topbar-reset-btn" type="button" title="Reset your entire review back to the default template">
+          ↺ Reset to Default
+        </button>
+        <button class="btn-secondary" id="view-default-portfolio-btn" type="button" title="Preview the default template portfolio">
+          View Default Template
+        </button>
+        <button class="btn-secondary" id="studio-export-json-btn" type="button" title="Download your full review config as JSON">
+          Export JSON
+        </button>
+        <button class="btn-primary" id="studio-save-all-btn" type="button">
+          Save & Publish Changes
+        </button>
+      </div>
+    </header>
+
+    <!-- Studio Two-Pane Workspace -->
+    <div class="studio-page-workspace">
+      <!-- Left Sidebar: Record Identity + Reorderable Chapter List -->
+      <aside class="studio-sidebar">
+        <div class="studio-sidebar-section">
+          <div class="studio-sidebar-heading">RECORD IDENTITY</div>
+          <button class="studio-nav-item active" id="studio-select-identity-btn" type="button">
+            <span class="studio-nav-num">LP</span>
+            <div class="studio-nav-meta">
+              <strong>Profile & Record Info</strong>
+              <span>Name, Year, Title & Audio Mode</span>
+            </div>
+          </button>
+        </div>
+
+        <div class="studio-sidebar-section studio-sidebar-chapters">
+          <div class="studio-sidebar-heading-row">
+            <span class="studio-sidebar-heading">CHAPTERS & ARRANGEMENT</span>
+            <button class="studio-mini-add-btn" id="studio-add-chapter-btn" type="button">＋ New</button>
+          </div>
+          <div class="studio-chapter-list" id="studio-chapter-list"></div>
+        </div>
+      </aside>
+
+      <!-- Main Scrollable Editor Canvas -->
+      <main class="studio-main-canvas" id="studio-main-canvas"></main>
+    </div>
+  </section>
+
+  <!-- Confirmation Modal for "Reset to Total Default" -->
+  <div class="modal-backdrop" id="reset-confirm-modal" aria-hidden="true">
+    <div class="modal-card modal-card-compact" role="alertdialog" aria-modal="true" aria-labelledby="reset-confirm-title">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow" style="color:#f87171;">CONFIRM FULL RESET</span>
+          <h2 class="modal-title" id="reset-confirm-title">Reset Entire Review to Default?</h2>
+        </div>
+        <button class="popover-close-btn" id="close-reset-confirm-btn" type="button" aria-label="Cancel">✕</button>
+      </div>
+
+      <p style="font-size:0.86rem; color:#cbd5e1; line-height:1.55; margin-bottom:0.85rem;">
+        This will overwrite all of your customized chapters, songs, notes, photographs, and display arrangements back to the original 9-chapter Musika starter template. This action cannot be undone.
+      </p>
+
+      <div class="modal-footer">
+        <button class="btn-secondary" id="cancel-reset-confirm-btn" type="button">
+          Cancel — Keep My Edits
+        </button>
+        <button class="btn-primary btn-confirm-destructive" id="confirm-reset-default-btn" type="button">
+          ↺ Yes, Reset to Default
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js?v=17"></script>
+</body>
+</html>
