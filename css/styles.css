@@ -285,8 +285,8 @@ body {
 }
 
 .btn-icon-circle {
-  width: 36px;
-  height: 36px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   border: 1px solid var(--sec-border);
   background: var(--sec-card-bg);
