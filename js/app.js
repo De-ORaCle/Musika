@@ -481,7 +481,9 @@ class MusikaApp {
      01. INTRODUCTION SECTION (VINYL SLEEVE JACKET & EDITORIAL LINER NOTES)
      -------------------------------------------------------------------------- */
   _renderIntroSection(sec) {
-    const c = sec.content;
+    const c = sec.content || {};
+    const headlineItalic = c.headlineItalic || c.heroHeading || "A Year in";
+    const headlineBold = c.headlineBold || c.heroHeadingAccent || "Full Volume.";
     const linerItems = c.linerIndex || [
       `${this.config.sections.length} Chapters`,
       `${this.config.sections.length} Soundtracks`,
@@ -491,13 +493,13 @@ class MusikaApp {
       <div class="intro-grid">
         <div class="intro-hero-copy">
           <div class="intro-catalog-line">
-            <span class="intro-catalog-tag">${c.badge || "ANNUAL PRESSING • CAT. NO. MSK-26"}</span>
+            <span class="intro-catalog-tag">${c.badge || c.greetingPill || "ANNUAL PRESSING • CAT. NO. MSK-26"}</span>
           </div>
           <h1 class="intro-display-title">
-            <em>${c.headlineItalic}</em><br />
-            ${c.headlineBold}
+            <em>${headlineItalic}</em><br />
+            ${headlineBold}
           </h1>
-          <p class="intro-lead">${c.bioParagraph}</p>
+          <p class="intro-lead">${c.bioParagraph || ""}</p>
 
           <div class="intro-cta-row">
             <button class="btn-drop-needle" id="hero-drop-needle-btn" type="button">
