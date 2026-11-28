@@ -3175,9 +3175,12 @@ body.is-audio-playing .vinyl-floating-notes {
 .studio-main-canvas {
   padding: clamp(1.1rem, 2.2vw, 2rem);
   overflow-y: auto;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 1.2rem;
+  min-height: 0;
   background: radial-gradient(circle at 50% 0%, rgba(232, 78, 27, 0.08) 0%, #100e16 55%);
 }
 
@@ -3196,7 +3199,7 @@ body.is-audio-playing .vinyl-floating-notes {
   flex-direction: column;
   gap: 1.15rem;
   position: relative;
-  overflow: hidden;
+  flex-shrink: 0;
 }
 
 .studio-hero-banner::before {
@@ -3206,6 +3209,7 @@ body.is-audio-playing .vinyl-floating-notes {
   left: 0;
   right: 0;
   height: 4px;
+  border-radius: 16px 16px 0 0;
   background: var(--st-accent, #e84e1b);
 }
 
@@ -3420,6 +3424,7 @@ body.is-audio-playing .vinyl-floating-notes {
   display: flex;
   flex-direction: column;
   gap: 1.15rem;
+  flex-shrink: 0;
 }
 
 .studio-panel-card {
@@ -3433,6 +3438,7 @@ body.is-audio-playing .vinyl-floating-notes {
   display: flex;
   flex-direction: column;
   gap: 1.05rem;
+  flex-shrink: 0;
 }
 
 /* 2-Column Visual Card Grid for Goals, Sticky Notes, Projects, Photos, Excerpts */
