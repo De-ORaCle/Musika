@@ -97,8 +97,9 @@ class MusikaApp {
     this._bindAudioEvents();
     this._startVisualizerLoop();
 
-    // Activate Section 01 immediately, then hydrate multi-tenant account & review from API
-    this.goToSection(0, { initial: true });
+    // Activate saved or URL-specified section immediately, then hydrate multi-tenant account & review from API
+    const initialSec = this._getInitialSectionIndex();
+    this.goToSection(initialSec, { initial: true, skipUrlSync: true });
     this._initMultiTenantSession();
   }
 
@@ -106,6 +107,70 @@ class MusikaApp {
     const params = new URLSearchParams(window.location.search);
     const u = params.get("u") || params.get("user") || "";
     return u.trim().toLowerCase().replace(/^@+/, "") || null;
+  }
+
+  _getInitialSectionIndex() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("sec")) {
+      const s = parseInt(params.get("sec"), 10);
+      if (!Number.isNaN(s) && s >= 0) return s;
+    }
+    const saved = parseInt(sessionStorage.getItem("musika_active_sec") || "0", 10);
+    return !Number.isNaN(saved) && saved >= 0 ? saved : 0;
+  }
+
+  _syncViewUrlState() {
+    const params = new URLSearchParams(window.location.search);
+    if (this.viewingUsername) {
+      params.set("u", this.viewingUsername);
+    } else {
+      params.delete("u");
+    }
+    if (this.currentIndex > 0) {
+      params.set("sec", String(this.currentIndex));
+    } else {
+      params.delete("sec");
+    }
+    sessionStorage.setItem("musika_active_sec", String(this.currentIndex));
+
+    if (this.isStudioOpen && this.isOwnerEditing) {
+      params.set("studio", String(this.studioSelectedTarget));
+      params.set("tab", String(this.studioActiveSubTab || "content"));
+      sessionStorage.setItem("musika_studio_open", "1");
+      sessionStorage.setItem("musika_studio_target", String(this.studioSelectedTarget));
+      sessionStorage.setItem("musika_studio_tab", String(this.studioActiveSubTab || "content"));
+    } else {
+      params.delete("studio");
+      params.delete("tab");
+      sessionStorage.removeItem("musika_studio_open");
+    }
+
+    const qs = params.toString();
+    const newUrl = qs ? `/?${qs}` : "/";
+    if (window.location.pathname + window.location.search !== newUrl) {
+      window.history.replaceState({}, "", newUrl);
+    }
+  }
+
+  _restoreStudioStateAfterLoad() {
+    if (!this.isOwnerEditing) return;
+    const params = new URLSearchParams(window.location.search);
+    const urlStudio = params.get("studio");
+    const sessionOpen = sessionStorage.getItem("musika_studio_open") === "1";
+
+    if (urlStudio !== null || sessionOpen) {
+      const rawTarget = urlStudio !== null ? urlStudio : sessionStorage.getItem("musika_studio_target") || "0";
+      const savedTab = params.get("tab") || sessionStorage.getItem("musika_studio_tab") || "content";
+      this.studioActiveSubTab = ["content", "music", "design"].includes(savedTab) ? savedTab : "content";
+      const parsedIdx = parseInt(rawTarget, 10);
+      const target =
+        rawTarget === "identity"
+          ? "identity"
+          : !Number.isNaN(parsedIdx) && this.config.sections[parsedIdx]
+          ? parsedIdx
+          : this.currentIndex;
+      this._openPersonalStudioModal(target);
+    }
   }
 
   async _initMultiTenantSession() {
@@ -153,7 +218,9 @@ class MusikaApp {
           );
           this._syncTopbarAuthUI();
           this._renderAll();
-          this.goToSection(0, { initial: true });
+          const savedIdx = Math.min(this._getInitialSectionIndex(), Math.max(0, this.config.sections.length - 1));
+          this.goToSection(savedIdx, { initial: true });
+          this._restoreStudioStateAfterLoad();
           return;
         }
       }
@@ -1142,6 +1209,9 @@ class MusikaApp {
     this.audio.loadSectionTrack(section.track, this.audio.isPlaying);
     this._updateDiscPopoverMeta(section);
     this._flashTrackToast(section);
+    if (!options.skipUrlSync) {
+      this._syncViewUrlState();
+    }
   }
 
   nextSection() {
@@ -2057,6 +2127,7 @@ class MusikaApp {
         this.studioSelectedTarget = "identity";
         this._renderStudioSidebar();
         this._renderStudioMainCanvas();
+        this._syncViewUrlState();
       });
     }
 
@@ -2154,6 +2225,7 @@ class MusikaApp {
     this.personalStudioModal.setAttribute("aria-hidden", "false");
     this._renderStudioSidebar();
     this._renderStudioMainCanvas();
+    this._syncViewUrlState();
   }
 
   _closePersonalStudioPage() {
@@ -2167,6 +2239,7 @@ class MusikaApp {
         ? Math.min(this.studioSelectedTarget, this.config.sections.length - 1)
         : this.currentIndex;
     this.goToSection(Math.max(0, targetIdx), { initial: true });
+    this._syncViewUrlState();
   }
 
   _markStudioDirty(msg = "Unsaved changes — Click Save & Publish") {
@@ -2433,8 +2506,10 @@ class MusikaApp {
           return;
         }
         this.studioSelectedTarget = Number(row.dataset.studioSelectSec);
+        this.currentIndex = this.studioSelectedTarget;
         this._renderStudioSidebar();
         this._renderStudioMainCanvas();
+        this._syncViewUrlState();
       });
     });
   }
@@ -2587,13 +2662,13 @@ class MusikaApp {
 
           <div class="studio-hero-actions">
             <button class="studio-chip-btn" id="studio-preview-this-sec-btn" type="button" title="Jump to this chapter on the live stage">
-              👁 Preview Track ${sec.number}
+              Open Track ${sec.number} ↗
             </button>
             <button class="studio-chip-btn" id="studio-sec-dup-btn" type="button" title="Duplicate this chapter">
-              ⧉ Duplicate
+              Duplicate
             </button>
             <button class="studio-chip-btn is-danger" id="studio-sec-del-btn" type="button" title="Delete this chapter">
-              ✕ Delete
+              Delete
             </button>
           </div>
         </div>
@@ -2605,10 +2680,10 @@ class MusikaApp {
             data-studio-subtab="content"
             type="button"
           >
-            <span class="subtab-step">1</span>
+            <span class="subtab-step">01</span>
             <div class="subtab-copy">
               <strong>Story & Cards</strong>
-              <span>Edit headlines, cards, notes & photos</span>
+              <span>Headlines, cards, notes & photos</span>
             </div>
           </button>
 
@@ -2617,7 +2692,7 @@ class MusikaApp {
             data-studio-subtab="music"
             type="button"
           >
-            <span class="subtab-step">♪</span>
+            <span class="subtab-step">02</span>
             <div class="subtab-copy">
               <strong>Soundtrack & Lyrics</strong>
               <span>${this._escapeAttr(sec.track?.title || "Pick a song")} — ${this._escapeAttr(sec.track?.artist || "Artist")}</span>
@@ -2629,10 +2704,10 @@ class MusikaApp {
             data-studio-subtab="design"
             type="button"
           >
-            <span class="subtab-step">✦</span>
+            <span class="subtab-step">03</span>
             <div class="subtab-copy">
               <strong>Layout, Colors & Stamps</strong>
-              <span>Arrangement style, palette & floating props</span>
+              <span>Arrangement style, palette & stamps</span>
             </div>
           </button>
         </div>
@@ -2650,16 +2725,16 @@ class MusikaApp {
         <div class="studio-panel-card">
           <div class="studio-song-magic-box">
             <div class="magic-box-label">
-              <strong>🔍 1-Click Song Finder</strong>
-              <span>Type any song & artist — we’ll automatically pull the stream, album cover, and real lyrics.</span>
+              <strong>Song & Lyric Lookup</strong>
+              <span>Search by song title and artist to pull the audio stream, cover artwork, and lyrics.</span>
             </div>
             <div class="studio-song-search-bar">
               <input
                 type="text"
                 id="st-song-auto-query"
-                placeholder="Try 'Youth Glass Animals', 'Location Dave', 'My Way Frank Sinatra'..."
+                placeholder="e.g. Youth Glass Animals, Location Dave, My Way Frank Sinatra..."
               />
-              <button class="btn-primary" id="st-song-auto-btn" type="button">✨ Auto-Fill Song & Lyrics</button>
+              <button class="btn-primary" id="st-song-auto-btn" type="button">Find Song & Lyrics</button>
             </div>
           </div>
 
@@ -2898,7 +2973,7 @@ class MusikaApp {
         </div>
 
         <div class="modal-footer">
-          <span style="font-size:0.75rem;color:#94a3b8;">
+          <span style="font-size:0.75rem;color:#5C5349;">
             Select any chapter on the left sidebar to edit its layout arrangement, soundtrack, and items.
           </span>
           <button class="btn-primary" id="st-save-identity-btn" type="button">Save Record Identity</button>
@@ -3214,7 +3289,7 @@ class MusikaApp {
               ${(activeTabObj.items || [])
                 .map(
                   (item, sIdx) => `
-                <div class="studio-subitem-card" data-lslip-tab="${activeIdx}" data-lslip-idx="${sIdx}" style="background:rgba(0,0,0,0.24);">
+                <div class="studio-subitem-card" data-lslip-tab="${activeIdx}" data-lslip-idx="${sIdx}" style="background:#FFFFFF;">
                   <div class="studio-subitem-top">
                     <span class="studio-subitem-label">EXCERPT NO. 0${sIdx + 1}</span>
                     <button class="btn-mini-danger" data-del-lslip-tab="${activeIdx}" data-del-lslip-idx="${sIdx}" type="button">Remove</button>
@@ -3461,7 +3536,7 @@ class MusikaApp {
                 <img src="${this._escapeAttr(p.imageUrl || "")}" alt="" />
                 <span class="studio-photo-frame-pill">FRAME ${String(i + 1).padStart(2, "0")}</span>
                 <label class="studio-photo-upload-btn">
-                  <span>📷 Upload File</span>
+                  <span>Upload File</span>
                   <input type="file" data-photo-upload="${i}" accept="image/*" hidden />
                 </label>
                 <button class="btn-mini-danger studio-photo-del-btn" data-del-photo="${i}" type="button">✕</button>
@@ -3534,13 +3609,14 @@ class MusikaApp {
       btn.addEventListener("click", () => {
         this.studioActiveSubTab = btn.dataset.studioSubtab;
         this._renderStudioMainCanvas();
+        this._syncViewUrlState();
       });
     });
 
     document.getElementById("studio-preview-this-sec-btn")?.addEventListener("click", () => {
       this._renderAll();
       this.goToSection(secIdx, { initial: true });
-      this._closePersonalStudioModal();
+      this._closePersonalStudioPage();
     });
 
     // 1. Move / Duplicate / Delete Chapter Actions
