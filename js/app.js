@@ -219,8 +219,9 @@ class MusikaApp {
           this._syncTopbarAuthUI();
           this._renderAll();
           const savedIdx = Math.min(this._getInitialSectionIndex(), Math.max(0, this.config.sections.length - 1));
-          this.goToSection(savedIdx, { initial: true });
+          this.goToSection(savedIdx, { initial: true, skipUrlSync: true });
           this._restoreStudioStateAfterLoad();
+          this._syncViewUrlState();
           return;
         }
       }
