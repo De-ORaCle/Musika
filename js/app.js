@@ -2464,7 +2464,7 @@ class MusikaApp {
           role="button"
           tabindex="0"
         >
-          <span class="studio-nav-num" style="background:${this._escapeAttr(sec.theme?.accent || "#E84E1B")}22;color:${this._escapeAttr(sec.theme?.accent || "#E84E1B")};border:1px solid ${this._escapeAttr(sec.theme?.accent || "#E84E1B")}55;">${String(idx + 1).padStart(2, "0")}</span>
+          <span class="studio-nav-num" style="--nav-dot:${this._escapeAttr(sec.theme?.accent || "#E84E1B")};">${String(idx + 1).padStart(2, "0")}</span>
           <div class="studio-nav-meta">
             <strong>${this._escapeAttr(sec.title)}</strong>
             <span>${layoutLabels[sec.type] || sec.type} • ♪ ${this._escapeAttr(sec.track?.title || "Untitled")}</span>
@@ -2936,28 +2936,49 @@ class MusikaApp {
 
   _renderStudioIdentityEditor() {
     const meta = this.config.meta || {};
+    const totalChapters = (this.config.sections || []).length;
     this.studioMainCanvasEl.innerHTML = `
+      <div class="studio-hero-banner" style="--st-accent:#181412;">
+        <div class="studio-hero-top">
+          <div class="studio-hero-identity">
+            <div class="studio-hero-eyebrow-row">
+              <span class="studio-track-badge">LP MASTER SLEEVE</span>
+              <span style="font-family:var(--font-mono);font-size:0.7rem;color:#6E6458;">CAT. NO. MSK-${this._escapeAttr(String(meta.year || "2026").slice(-2))} • ${totalChapters} TRACKS</span>
+            </div>
+            <h1 style="font-family:var(--font-serif);font-size:clamp(1.85rem, 2.7vw, 2.35rem);font-weight:400;color:#181412;line-height:1.15;">
+              ${this._escapeAttr(meta.title || "MUSIKA ’26")} — ${this._escapeAttr(meta.ownerName || "Your Name")}
+            </h1>
+            <p style="font-size:0.86rem;color:#5C5349;">
+              ${this._escapeAttr(meta.tagline || "Nine chapters. Nine songs. Every memory pressed to vinyl.")}
+            </p>
+          </div>
+          <div class="studio-hero-actions">
+            <button class="studio-chip-btn is-danger" id="st-reset-starter-btn" type="button">↺ Reset All to Starter Template</button>
+          </div>
+        </div>
+      </div>
+
       <div class="studio-panel-card">
         <div class="studio-panel-header">
           <div>
             <span class="studio-panel-eyebrow">RECORD SLEEVE IDENTITY</span>
             <h2 class="studio-panel-title">Global Profile & Annual Record Settings</h2>
           </div>
-          <button class="btn-mini-danger" id="st-reset-starter-btn" type="button">↺ Reset All to Starter Template</button>
+          <button class="btn-primary" id="st-save-identity-btn" type="button">Save Record Identity</button>
         </div>
 
         <div class="form-grid-3">
           <label class="form-field">
             <span>Your Full Name *</span>
-            <input type="text" id="st-meta-owner" value="${this._escapeAttr(meta.ownerName || "")}" />
+            <input type="text" id="st-meta-owner" class="studio-bold-input" value="${this._escapeAttr(meta.ownerName || "")}" />
           </label>
           <label class="form-field">
             <span>Review Year *</span>
-            <input type="text" id="st-meta-year" value="${this._escapeAttr(meta.year || "2026")}" />
+            <input type="text" id="st-meta-year" class="studio-bold-input" value="${this._escapeAttr(meta.year || "2026")}" />
           </label>
           <label class="form-field">
             <span>Topbar Record Title *</span>
-            <input type="text" id="st-meta-title" value="${this._escapeAttr(meta.title || "MUSIKA ’26")}" />
+            <input type="text" id="st-meta-title" class="studio-bold-input" value="${this._escapeAttr(meta.title || "MUSIKA ’26")}" />
           </label>
         </div>
 
@@ -2971,12 +2992,27 @@ class MusikaApp {
             <input type="text" id="st-meta-tagline" value="${this._escapeAttr(meta.tagline || "")}" />
           </label>
         </div>
+      </div>
 
-        <div class="modal-footer">
-          <span style="font-size:0.75rem;color:#5C5349;">
-            Select any chapter on the left sidebar to edit its layout arrangement, soundtrack, and items.
-          </span>
-          <button class="btn-primary" id="st-save-identity-btn" type="button">Save Record Identity</button>
+      <div class="studio-panel-card">
+        <div class="studio-panel-header">
+          <div>
+            <span class="studio-panel-eyebrow">QUICK TRACKLIST JUMP • ${totalChapters} CHAPTERS</span>
+            <h2 class="studio-panel-title">Select Any Chapter to Edit</h2>
+          </div>
+        </div>
+        <div class="studio-layout-picker-grid">
+          ${(this.config.sections || [])
+            .map(
+              (s, idx) => `
+            <button type="button" class="studio-layout-card" data-jump-chapter="${idx}">
+              <span class="layout-card-num">TRACK ${String(idx + 1).padStart(2, "0")}</span>
+              <strong>${this._escapeAttr(s.title)}</strong>
+              <span>♪ ${this._escapeAttr(s.track?.title || "Untitled")} — ${this._escapeAttr(s.track?.artist || "")}</span>
+            </button>
+          `
+            )
+            .join("")}
         </div>
       </div>
     `;
@@ -3002,6 +3038,16 @@ class MusikaApp {
 
     document.getElementById("st-reset-starter-btn")?.addEventListener("click", () => {
       this._promptResetToTotalDefault();
+    });
+
+    this.studioMainCanvasEl.querySelectorAll("[data-jump-chapter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        this.studioSelectedTarget = Number(btn.dataset.jumpChapter);
+        this.currentIndex = this.studioSelectedTarget;
+        this._renderStudioSidebar();
+        this._renderStudioMainCanvas();
+        this._syncViewUrlState();
+      });
     });
   }
 
@@ -3059,27 +3105,41 @@ class MusikaApp {
         <div class="studio-panel-header">
           <div>
             <span class="studio-panel-eyebrow">OPENING JACKET & LINER COPY</span>
-            <h2 class="studio-panel-title">Introduction Content</h2>
+            <h2 class="studio-panel-title">Introduction Hero & Jacket Notes</h2>
           </div>
         </div>
-        <div class="form-grid-3">
-          <label class="form-field">
-            <span>Catalog Stamp Badge</span>
-            <input type="text" id="st-intro-badge" value="${this._escapeAttr(c.badge || "")}" />
-          </label>
-          <label class="form-field">
-            <span>Headline (Italic Top Line)</span>
-            <input type="text" id="st-intro-italic" value="${this._escapeAttr(c.headlineItalic || "")}" />
-          </label>
-          <label class="form-field">
-            <span>Headline (Main Bold Line)</span>
-            <input type="text" id="st-intro-bold" value="${this._escapeAttr(c.headlineBold || "")}" />
-          </label>
+        <div class="studio-visual-cards-grid">
+          <div class="studio-subitem-card">
+            <div class="studio-subitem-top">
+              <span class="studio-subitem-label">01 • HERO DISPLAY HEADLINE</span>
+            </div>
+            <label class="form-field">
+              <span>Catalog Stamp Badge</span>
+              <input type="text" id="st-intro-badge" value="${this._escapeAttr(c.badge || "")}" />
+            </label>
+            <div class="form-grid-2">
+              <label class="form-field">
+                <span>Headline (Italic Top Line)</span>
+                <input type="text" id="st-intro-italic" class="studio-bold-input" style="font-style:italic;" value="${this._escapeAttr(c.headlineItalic || "")}" />
+              </label>
+              <label class="form-field">
+                <span>Headline (Main Serif Line)</span>
+                <input type="text" id="st-intro-bold" class="studio-bold-input" value="${this._escapeAttr(c.headlineBold || "")}" />
+              </label>
+            </div>
+          </div>
+
+          <div class="studio-subitem-card">
+            <div class="studio-subitem-top">
+              <span class="studio-subitem-label">02 • OPENING BIO & LINER NOTES</span>
+            </div>
+            <label class="form-field">
+              <span>Opening Bio Paragraph</span>
+              <textarea id="st-intro-bio" rows="3">${this._escapeAttr(c.bioParagraph || "")}</textarea>
+            </label>
+          </div>
         </div>
-        <label class="form-field">
-          <span>Opening Bio Paragraph</span>
-          <textarea id="st-intro-bio" rows="3">${this._escapeAttr(c.bioParagraph || "")}</textarea>
-        </label>
+
         <div class="form-grid-2">
           <label class="form-field">
             <span>Bottom Liner Index Strip (Comma-separated)</span>
@@ -3172,14 +3232,16 @@ class MusikaApp {
             .map(
               (st, i) => `
             <div class="studio-subitem-card" data-mstat-idx="${i}">
-              <span class="studio-subitem-label">POSTER STAT 0${i + 1}</span>
+              <div class="studio-subitem-top">
+                <span class="studio-subitem-label">POSTER STAT 0${i + 1}</span>
+              </div>
               <label class="form-field">
-                <span>Label</span>
-                <input type="text" data-mstat-field="label" value="${this._escapeAttr(st.label || "")}" />
+                <span>Big Display Value *</span>
+                <input type="text" data-mstat-field="value" class="studio-bold-input" value="${this._escapeAttr(st.value || "")}" />
               </label>
               <label class="form-field">
-                <span>Big Value</span>
-                <input type="text" data-mstat-field="value" value="${this._escapeAttr(st.value || "")}" />
+                <span>Stat Label</span>
+                <input type="text" data-mstat-field="label" value="${this._escapeAttr(st.label || "")}" />
               </label>
               <label class="form-field">
                 <span>Sub-caption</span>
@@ -3196,38 +3258,43 @@ class MusikaApp {
           <input type="text" id="st-music-artists" value="${this._escapeAttr((c.topArtists || []).join(", "))}" />
         </label>
 
-        <div class="studio-items-list">
+        <div class="studio-visual-cards-grid">
           ${tracks
             .map(
               (t, i) => `
             <div class="studio-subitem-card" data-ctrack-idx="${i}">
               <div class="studio-subitem-top">
-                <span class="studio-subitem-label">CRATE TRACK #${i + 1}</span>
+                <span class="studio-subitem-label">SIDE ${this._escapeAttr(t.rank || `A${i + 1}`)} • CRATE TRACK #0${i + 1}</span>
                 <button class="btn-mini-danger" data-del-ctrack="${i}" type="button">Remove</button>
+              </div>
+              <div class="form-grid-2">
+                <label class="form-field">
+                  <span>Song Title *</span>
+                  <input type="text" data-ctrack-field="title" class="studio-bold-input" value="${this._escapeAttr(t.title || "")}" />
+                </label>
+                <label class="form-field">
+                  <span>Artist *</span>
+                  <input type="text" data-ctrack-field="artist" value="${this._escapeAttr(t.artist || "")}" />
+                </label>
               </div>
               <div class="form-grid-3">
                 <label class="form-field">
-                  <span>Side Code & Song Title</span>
-                  <div style="display:flex;gap:0.35rem;">
-                    <input type="text" data-ctrack-field="rank" value="${this._escapeAttr(t.rank || `A${i + 1}`)}" style="width:55px;" />
-                    <input type="text" data-ctrack-field="title" value="${this._escapeAttr(t.title || "")}" />
-                  </div>
+                  <span>Side Code</span>
+                  <input type="text" data-ctrack-field="rank" value="${this._escapeAttr(t.rank || `A${i + 1}`)}" />
                 </label>
                 <label class="form-field">
-                  <span>Artist & Play Count</span>
-                  <div style="display:flex;gap:0.35rem;">
-                    <input type="text" data-ctrack-field="artist" value="${this._escapeAttr(t.artist || "")}" />
-                    <input type="text" data-ctrack-field="plays" value="${this._escapeAttr(t.plays || "")}" style="width:95px;" />
-                  </div>
+                  <span>Play Count</span>
+                  <input type="text" data-ctrack-field="plays" value="${this._escapeAttr(t.plays || "")}" />
                 </label>
                 <label class="form-field">
-                  <span>YouTube ID & Start Sec</span>
-                  <div style="display:flex;gap:0.35rem;">
-                    <input type="text" data-ctrack-field="youtubeId" value="${this._escapeAttr(t.youtubeId || "")}" placeholder="YouTube ID" />
-                    <input type="number" data-ctrack-field="startSec" value="${Number(t.startSec ?? 45)}" style="width:70px;" />
-                  </div>
+                  <span>Hook Start (s)</span>
+                  <input type="number" data-ctrack-field="startSec" value="${Number(t.startSec ?? 45)}" />
                 </label>
               </div>
+              <label class="form-field">
+                <span>YouTube ID or Link (Optional)</span>
+                <input type="text" data-ctrack-field="youtubeId" value="${this._escapeAttr(t.youtubeId || "")}" placeholder="e.g. Yb5GCnT_dFA" />
+              </label>
             </div>
           `
             )
@@ -3398,16 +3465,18 @@ class MusikaApp {
           <button class="btn-primary" id="st-add-postcard-btn" type="button">＋ Add Postcard Note</button>
         </div>
 
-        <div class="form-grid-2">
+        <div class="studio-visual-cards-grid">
           ${metrics
             .map(
               (m, i) => `
             <div class="studio-subitem-card" data-imetric-idx="${i}">
-              <span class="studio-subitem-label">RIBBON COLUMN 0${i + 1}</span>
+              <div class="studio-subitem-top">
+                <span class="studio-subitem-label">RIBBON COUNTER 0${i + 1}</span>
+              </div>
               <div class="form-grid-2">
                 <label class="form-field">
-                  <span>Number / Value</span>
-                  <input type="text" data-imetric-field="number" value="${this._escapeAttr(m.number || "")}" />
+                  <span>Number / Value *</span>
+                  <input type="text" data-imetric-field="number" class="studio-bold-input" value="${this._escapeAttr(m.number || "")}" />
                 </label>
                 <label class="form-field">
                   <span>Unit Tag</span>
@@ -3424,18 +3493,18 @@ class MusikaApp {
             .join("")}
         </div>
 
-        <div class="studio-items-list">
+        <div class="studio-visual-cards-grid">
           ${quotes
             .map(
               (kw, i) => `
-            <div class="studio-subitem-card" data-ipost-idx="${i}">
+            <div class="studio-subitem-card" data-ipost-idx="${i}" style="background:#FFFFFF;">
               <div class="studio-subitem-top">
                 <span class="studio-subitem-label">POSTCARD NOTE #0${i + 1}</span>
                 <button class="btn-mini-danger" data-del-ipost="${i}" type="button">Remove</button>
               </div>
               <label class="form-field">
-                <span>Message / Quote</span>
-                <textarea data-ipost-field="quote" rows="2">${this._escapeAttr(kw.quote || "")}</textarea>
+                <span>Message / Kind Words *</span>
+                <textarea data-ipost-field="quote" rows="3" style="font-family:var(--font-serif);font-style:italic;font-size:1.05rem;">${this._escapeAttr(kw.quote || "")}</textarea>
               </label>
               <div class="form-grid-3">
                 <label class="form-field">
@@ -3447,7 +3516,7 @@ class MusikaApp {
                   <input type="text" data-ipost-field="context" value="${this._escapeAttr(kw.context || "")}" />
                 </label>
                 <label class="form-field">
-                  <span>Postmark Stamp</span>
+                  <span>Postmark</span>
                   <input type="text" data-ipost-field="postmark" value="${this._escapeAttr(kw.postmark || "2026")}" />
                 </label>
               </div>
@@ -3474,27 +3543,27 @@ class MusikaApp {
           ${notes
             .map(
               (n, i) => `
-            <div class="studio-subitem-card studio-sticky-preview-card" data-fnote-idx="${i}" style="border-top: 4px solid ${this._escapeAttr(n.color || "#FFF185")};">
-              <div class="studio-subitem-top">
-                <span class="studio-subitem-label" style="color:${this._escapeAttr(n.color || "#FFF185")};">SCRAP #${String(i + 1).padStart(2, "0")}</span>
+            <div class="studio-subitem-card studio-sticky-preview-card" data-fnote-idx="${i}" style="background:${this._escapeAttr(n.color || "#FFF185")}38; border-color:rgba(24,20,18,0.16); border-top: 4px solid #181412;">
+              <div class="studio-subitem-top" style="border-bottom-color:rgba(24,20,18,0.14);">
+                <span class="studio-subitem-label" style="color:#181412;">SCRAP #${String(i + 1).padStart(2, "0")} • ${this._escapeAttr((n.tag || "NOTE").toUpperCase())}</span>
                 <button class="btn-mini-danger" data-del-fnote="${i}" type="button">Remove</button>
               </div>
               <label class="form-field">
-                <span>Memory Note *</span>
-                <textarea data-fnote-field="note" rows="3">${this._escapeAttr(n.note || "")}</textarea>
+                <span>Handwritten Memory Note *</span>
+                <textarea data-fnote-field="note" rows="3" style="background:#FFFFFF;font-family:var(--font-serif);font-size:1.05rem;">${this._escapeAttr(n.note || "")}</textarea>
               </label>
               <div class="form-grid-3">
                 <label class="form-field">
                   <span>Date / Time</span>
-                  <input type="text" data-fnote-field="date" value="${this._escapeAttr(n.date || "")}" />
+                  <input type="text" data-fnote-field="date" style="background:#FFFFFF;" value="${this._escapeAttr(n.date || "")}" />
                 </label>
                 <label class="form-field">
                   <span>Tag</span>
-                  <input type="text" data-fnote-field="tag" value="${this._escapeAttr(n.tag || "")}" />
+                  <input type="text" data-fnote-field="tag" style="background:#FFFFFF;" value="${this._escapeAttr(n.tag || "")}" />
                 </label>
                 <label class="form-field">
-                  <span>Paper Color</span>
-                  <select data-fnote-field="color">
+                  <span>Paper Tint</span>
+                  <select data-fnote-field="color" style="background:#FFFFFF;">
                     <option value="#FFF185" ${n.color === "#FFF185" ? "selected" : ""}>Butter Yellow</option>
                     <option value="#FFD9E8" ${n.color === "#FFD9E8" ? "selected" : ""}>Blush Pink</option>
                     <option value="#CCF5DC" ${n.color === "#CCF5DC" ? "selected" : ""}>Mint Green</option>
@@ -3577,23 +3646,33 @@ class MusikaApp {
         <div class="studio-panel-header">
           <div>
             <span class="studio-panel-eyebrow">CLOSING LINER NOTES & LP BACK-COVER</span>
-            <h2 class="studio-panel-title">Summary & Next Year Mantra</h2>
+            <h2 class="studio-panel-title">Summary Letter & Next Year Mantra</h2>
           </div>
         </div>
-        <div class="form-grid-2">
-          <label class="form-field">
-            <span>Closing Headline</span>
-            <input type="text" id="st-sum-headline" value="${this._escapeAttr(c.headline || "")}" />
-          </label>
-          <label class="form-field">
-            <span>One Word for Next Year</span>
-            <input type="text" id="st-sum-word" value="${this._escapeAttr(c.nextYearWord || "")}" />
-          </label>
+        <div class="studio-visual-cards-grid">
+          <div class="studio-subitem-card">
+            <div class="studio-subitem-top">
+              <span class="studio-subitem-label">01 • CLOSING HEADLINE & MANTRA</span>
+            </div>
+            <label class="form-field">
+              <span>Closing Headline *</span>
+              <input type="text" id="st-sum-headline" class="studio-bold-input" value="${this._escapeAttr(c.headline || "")}" />
+            </label>
+            <label class="form-field">
+              <span>One Word for Next Year *</span>
+              <input type="text" id="st-sum-word" class="studio-bold-input" style="font-style:italic;color:#E84E1B !important;" value="${this._escapeAttr(c.nextYearWord || "")}" />
+            </label>
+          </div>
+          <div class="studio-subitem-card">
+            <div class="studio-subitem-top">
+              <span class="studio-subitem-label">02 • CLOSING REFLECTION LETTER</span>
+            </div>
+            <label class="form-field">
+              <span>Closing Reflection Note</span>
+              <textarea id="st-sum-note" rows="4">${this._escapeAttr(c.closingNote || "")}</textarea>
+            </label>
+          </div>
         </div>
-        <label class="form-field">
-          <span>Closing Reflection Letter</span>
-          <textarea id="st-sum-note" rows="3">${this._escapeAttr(c.closingNote || "")}</textarea>
-        </label>
       `;
     }
 

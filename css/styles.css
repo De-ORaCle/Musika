@@ -3164,13 +3164,21 @@ body.is-audio-playing .vinyl-floating-notes {
   font-family: var(--font-mono);
   font-size: 0.68rem;
   font-weight: 700;
-  width: 26px;
+  width: 28px;
   height: 26px;
   border-radius: 4px;
   display: grid;
   place-items: center;
   background: #EFE9DC;
   color: #181412;
+  border: 1px solid #D5CBB9;
+  border-left: 3px solid var(--nav-dot, #181412);
+}
+
+.studio-nav-item.active .studio-nav-num {
+  background: #181412;
+  color: #FAF6EE;
+  border-color: #181412;
 }
 
 .studio-nav-meta {
