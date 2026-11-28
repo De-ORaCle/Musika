@@ -19,8 +19,8 @@
   --sec-border: rgba(22, 19, 26, 0.12);
   --sec-vinyl: #FF5A26;
 
-  --topbar-h: 64px;
-  --bottombar-h: 72px;
+  --topbar-h: 56px;
+  --bottombar-h: 62px;
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -84,13 +84,14 @@ body {
 .topbar-brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.38rem 0.8rem;
+  gap: 0.45rem;
+  padding: 0.3rem 0.68rem;
   border-radius: 999px;
   background: var(--sec-card-bg);
   border: 1px solid var(--sec-border);
   backdrop-filter: blur(14px);
   cursor: pointer;
+  white-space: nowrap;
   transition: transform 0.25s var(--ease-bounce);
 }
 
@@ -99,8 +100,8 @@ body {
 }
 
 .brand-vinyl-dot {
-  width: 11px;
-  height: 11px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: var(--sec-accent);
   box-shadow: 0 0 0 3px rgba(255, 90, 38, 0.2);
@@ -108,32 +109,34 @@ body {
 
 .brand-title {
   font-family: var(--font-serif);
-  font-size: 1.25rem;
+  font-size: 1.08rem;
   letter-spacing: 0.02em;
   font-weight: 400;
+  white-space: nowrap;
 }
 
 .brand-tag {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
-  padding: 0.12rem 0.45rem;
+  font-size: 0.66rem;
+  padding: 0.1rem 0.42rem;
   border-radius: 999px;
   background: var(--sec-accent);
   color: #111;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 /* Center Tracklist Dots Rail */
 .tracklist-nav {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.32rem 0.55rem;
+  gap: 0.28rem;
+  padding: 0.26rem 0.48rem;
   border-radius: 999px;
   background: var(--sec-card-bg);
   border: 1px solid var(--sec-border);
   backdrop-filter: blur(14px);
-  max-width: 54vw;
+  max-width: 50vw;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -145,14 +148,14 @@ body {
 .track-dot-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.28rem 0.58rem;
+  gap: 0.3rem;
+  padding: 0.24rem 0.5rem;
   border-radius: 999px;
   border: none;
   background: transparent;
   color: var(--sec-muted);
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.3s var(--ease-spring);
@@ -197,9 +200,9 @@ body {
 
 .owner-mode-pill {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.66rem;
   font-weight: 700;
-  padding: 0.32rem 0.7rem;
+  padding: 0.26rem 0.62rem;
   border-radius: 999px;
   background: rgba(82, 183, 136, 0.2);
   border: 1px solid rgba(82, 183, 136, 0.45);
@@ -256,11 +259,12 @@ body {
   background: var(--sec-card-bg);
   color: var(--sec-text);
   font-family: var(--font-sans);
-  font-size: 0.78rem;
+  font-size: 0.73rem;
   font-weight: 700;
-  padding: 0.45rem 0.9rem;
+  padding: 0.36rem 0.78rem;
   border-radius: 999px;
   cursor: pointer;
+  white-space: nowrap;
   backdrop-filter: blur(12px);
   transition: all 0.25s var(--ease-bounce);
 }
@@ -459,12 +463,12 @@ body {
   position: relative;
   z-index: 5;
   width: 100%;
-  max-width: 1180px;
-  max-height: calc(100dvh - var(--topbar-h) - var(--bottombar-h) - 0.75rem);
+  max-width: 1040px;
+  max-height: calc(100dvh - var(--topbar-h) - var(--bottombar-h) - 1rem);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: clamp(0.6rem, 1.8vh, 1.35rem);
+  gap: clamp(0.5rem, 1.4vh, 1.05rem);
 }
 
 .section-header-bar {
@@ -472,17 +476,17 @@ body {
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 0.65rem;
-  padding-bottom: 0.45rem;
+  gap: 0.55rem;
+  padding-bottom: 0.38rem;
   border-bottom: 1px solid var(--sec-border);
 }
 
 .section-eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.4rem;
   font-family: var(--font-mono);
-  font-size: clamp(0.66rem, 0.95vw, 0.75rem);
+  font-size: clamp(0.62rem, 0.85vw, 0.7rem);
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--sec-accent);
@@ -491,31 +495,31 @@ body {
 
 .section-title {
   font-family: var(--font-serif);
-  font-size: clamp(2.1rem, 4.6vw, 3.9rem);
+  font-size: clamp(1.85rem, 3.6vw, 3.1rem);
   font-weight: 400;
   line-height: 0.98;
   letter-spacing: -0.01em;
 }
 
 .section-subtitle {
-  font-size: clamp(0.84rem, 1.15vw, 1rem);
+  font-size: clamp(0.78rem, 0.98vw, 0.9rem);
   color: var(--sec-muted);
   max-width: 58ch;
-  line-height: 1.45;
+  line-height: 1.42;
 }
 
 /* Inline Mini Track Tag inside Section Header */
 .section-soundtrack-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.36rem 0.78rem;
+  gap: 0.45rem;
+  padding: 0.3rem 0.68rem;
   border-radius: 4px;
   background: var(--sec-card-bg);
   border: 1px solid var(--sec-border);
   color: var(--sec-text);
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.66rem;
   cursor: pointer;
   transition: all 0.25s var(--ease-bounce);
 }
@@ -549,22 +553,22 @@ body {
    ========================================================================== */
 .intro-grid {
   display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: clamp(1.2rem, 3vw, 2.8rem);
+  grid-template-columns: 1.12fr 0.95fr;
+  gap: clamp(1rem, 2.5vw, 2.2rem);
   align-items: center;
 }
 
 .intro-catalog-line {
-  margin-bottom: 0.65rem;
+  margin-bottom: 0.55rem;
 }
 
 .intro-catalog-tag {
   display: inline-block;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.63rem;
   font-weight: 700;
   letter-spacing: 0.12em;
-  padding: 0.24rem 0.62rem;
+  padding: 0.2rem 0.55rem;
   border: 1.5px solid var(--sec-text);
   border-radius: 2px;
   color: var(--sec-text);
@@ -572,9 +576,9 @@ body {
 
 .intro-display-title {
   font-family: var(--font-serif);
-  font-size: clamp(2.8rem, 6.4vw, 5.5rem);
+  font-size: clamp(2.4rem, 5vw, 4.35rem);
   line-height: 0.92;
-  margin-bottom: 0.85rem;
+  margin-bottom: 0.7rem;
 }
 
 .intro-display-title em {
@@ -584,32 +588,32 @@ body {
 }
 
 .intro-lead {
-  font-size: clamp(0.92rem, 1.2vw, 1.08rem);
+  font-size: clamp(0.84rem, 1.02vw, 0.96rem);
   color: var(--sec-muted);
-  line-height: 1.58;
-  max-width: 50ch;
-  margin-bottom: 1.15rem;
+  line-height: 1.55;
+  max-width: 48ch;
+  margin-bottom: 0.95rem;
 }
 
 .intro-cta-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1.25rem;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
 }
 
 .btn-drop-needle {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.72rem 1.3rem;
+  gap: 0.5rem;
+  padding: 0.6rem 1.12rem;
   border-radius: 6px;
   border: none;
   background: var(--sec-accent);
   color: #fff;
   font-family: var(--font-sans);
-  font-size: 0.9rem;
+  font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 8px 22px rgba(232, 78, 27, 0.25);
@@ -624,14 +628,14 @@ body {
 .btn-explore-chapters {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.7rem 1.15rem;
+  gap: 0.4rem;
+  padding: 0.58rem 1rem;
   border-radius: 6px;
   border: 1px solid var(--sec-border);
   background: var(--sec-card-bg);
   color: var(--sec-text);
   font-family: var(--font-sans);
-  font-size: 0.86rem;
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.25s var(--ease-bounce);
@@ -646,11 +650,11 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.55rem;
-  padding-top: 0.75rem;
+  gap: 0.45rem;
+  padding-top: 0.6rem;
   border-top: 1px solid var(--sec-border);
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   color: var(--sec-muted);
 }
 
@@ -662,14 +666,14 @@ body {
 .intro-jacket-showcase {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0.7rem;
 }
 
 .lp-jacket-assembly {
   position: relative;
   display: flex;
   align-items: center;
-  padding-right: clamp(55px, 8vw, 95px);
+  padding-right: clamp(46px, 6.8vw, 80px);
   cursor: pointer;
 }
 
@@ -677,8 +681,8 @@ body {
   position: relative;
   z-index: 3;
   width: 100%;
-  max-width: 310px;
-  padding: 1rem 1.1rem;
+  max-width: 268px;
+  padding: 0.85rem 0.95rem;
   border-radius: 6px;
   background: #18151c;
   color: #FAF6F0;
@@ -688,7 +692,7 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.62rem;
   transition: transform 0.35s var(--ease-spring);
 }
 
@@ -709,7 +713,7 @@ body {
   display: flex;
   justify-content: space-between;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: 0.58rem;
   letter-spacing: 0.1em;
   color: #b5aca3;
 }
@@ -717,7 +721,7 @@ body {
 .lp-sleeve-art-frame {
   position: relative;
   width: 100%;
-  height: clamp(120px, 17dvh, 165px);
+  height: clamp(105px, 14.5dvh, 142px);
   border-radius: 3px;
   overflow: hidden;
   background: linear-gradient(135deg, #E84E1B 0%, #2952FF 100%);
@@ -736,22 +740,22 @@ body {
 .lp-sleeve-art-placeholder {
   font-family: var(--font-serif);
   font-style: italic;
-  font-size: 2.6rem;
+  font-size: 2.2rem;
   color: rgba(255, 255, 255, 0.88);
 }
 
 .lp-sleeve-title-block .callout-song {
   font-family: var(--font-serif);
-  font-size: clamp(1.45rem, 2.2vw, 1.9rem);
+  font-size: clamp(1.3rem, 1.9vw, 1.65rem);
   color: #fff;
   line-height: 1.02;
 }
 
 .lp-sleeve-title-block .callout-artist {
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.68rem;
   color: var(--sec-accent);
-  margin-top: 0.15rem;
+  margin-top: 0.12rem;
 }
 
 /* Vinyl Disc Sliding Halfway Out of the Jacket */
@@ -759,8 +763,8 @@ body {
   position: absolute;
   right: 8px;
   z-index: 2;
-  width: clamp(175px, 21vw, 235px);
-  height: clamp(175px, 21vw, 235px);
+  width: clamp(150px, 17.5vw, 198px);
+  height: clamp(150px, 17.5vw, 198px);
   border-radius: 50%;
   background: radial-gradient(circle at center, #121015 0 28%, #1d1a22 29% 100%);
   box-shadow: 10px 14px 32px rgba(0, 0, 0, 0.32);
@@ -906,14 +910,14 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
 .goal-ledger-card,
 .goal-card {
   position: relative;
-  padding: clamp(0.8rem, 1.3vw, 1.1rem);
+  padding: clamp(0.68rem, 1.1vw, 0.92rem);
   border-radius: 6px;
   background: var(--sec-card-bg);
   border: 1px solid var(--sec-border);
   border-top: 2.5px solid rgba(239, 160, 85, 0.45);
   display: flex;
   flex-direction: column;
-  gap: 0.42rem;
+  gap: 0.35rem;
   transition: transform 0.25s var(--ease-spring), border-color 0.25s ease;
 }
 
@@ -980,16 +984,16 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
 .goal-ledger-title,
 .goal-card-title {
   font-family: var(--font-serif);
-  font-size: clamp(1.12rem, 1.45vw, 1.32rem);
+  font-size: clamp(1.02rem, 1.3vw, 1.18rem);
   font-weight: 400;
-  line-height: 1.15;
+  line-height: 1.14;
 }
 
 .goal-ledger-note,
 .goal-card-note {
-  font-size: clamp(0.76rem, 0.92vw, 0.84rem);
+  font-size: clamp(0.72rem, 0.85vw, 0.79rem);
   color: var(--sec-muted);
-  line-height: 1.42;
+  line-height: 1.4;
 }
 
 @media (max-width: 860px) {
@@ -1065,10 +1069,10 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
 
 .music-stat-value {
   font-family: var(--font-serif);
-  font-size: clamp(1.85rem, 3.2vw, 2.75rem);
+  font-size: clamp(1.6rem, 2.6vw, 2.25rem);
   color: var(--sec-text);
   line-height: 1.02;
-  margin: 0.12rem 0;
+  margin: 0.1rem 0;
 }
 
 .music-stat-sub {
@@ -1244,14 +1248,14 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
 
 .learning-slip-card {
   position: relative;
-  padding: clamp(0.85rem, 1.5vw, 1.25rem) clamp(0.95rem, 1.6vw, 1.35rem);
+  padding: clamp(0.75rem, 1.25vw, 1.05rem) clamp(0.85rem, 1.4vw, 1.15rem);
   border-radius: 4px;
   background: var(--sec-card-bg);
   border: 1px solid var(--sec-border);
   border-left: 3px solid var(--sec-accent);
   display: flex;
   flex-direction: column;
-  gap: 0.38rem;
+  gap: 0.32rem;
   transition: transform 0.25s var(--ease-spring);
 }
 
@@ -1289,15 +1293,15 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
 
 .slip-title {
   font-family: var(--font-serif);
-  font-size: clamp(1.25rem, 1.8vw, 1.55rem);
+  font-size: clamp(1.12rem, 1.55vw, 1.35rem);
   font-weight: 400;
   line-height: 1.1;
 }
 
 .slip-note {
-  font-size: clamp(0.78rem, 0.96vw, 0.88rem);
+  font-size: clamp(0.74rem, 0.88vw, 0.82rem);
   color: var(--sec-muted);
-  line-height: 1.46;
+  line-height: 1.44;
 }
 
 @media (max-width: 680px) {
@@ -1418,17 +1422,17 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
 
 .spotlight-title {
   font-family: var(--font-serif);
-  font-size: clamp(1.75rem, 2.9vw, 2.55rem);
+  font-size: clamp(1.5rem, 2.4vw, 2.15rem);
   font-weight: 400;
   line-height: 1.04;
-  margin-top: 0.65rem;
+  margin-top: 0.5rem;
 }
 
 .spotlight-desc {
-  font-size: clamp(0.84rem, 1.04vw, 0.96rem);
+  font-size: clamp(0.78rem, 0.95vw, 0.88rem);
   color: var(--sec-muted);
-  line-height: 1.54;
-  margin-top: 0.45rem;
+  line-height: 1.5;
+  margin-top: 0.38rem;
 }
 
 .gatefold-notes-ledger {
@@ -1539,7 +1543,7 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
 
 .impact-big-num {
   font-family: var(--font-serif);
-  font-size: clamp(1.85rem, 3.1vw, 2.7rem);
+  font-size: clamp(1.55rem, 2.5vw, 2.2rem);
   line-height: 1;
   color: var(--sec-accent-2);
 }
@@ -1704,8 +1708,8 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
 
 /* Genuine Paper Scrap / Sticky Note in the Flowing Gallery */
 .fun-note-card {
-  width: clamp(235px, 23vw, 290px);
-  padding: clamp(0.95rem, 1.4vw, 1.25rem);
+  width: clamp(210px, 20vw, 255px);
+  padding: clamp(0.8rem, 1.15vw, 1.05rem);
   border-radius: 3px;
   background: var(--note-bg, #fff185);
   color: #18151c;
@@ -1714,7 +1718,7 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
   transform: rotate(var(--note-rot, -2deg));
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.45rem;
   cursor: pointer;
   position: relative;
   transition: transform 0.3s var(--ease-bounce), box-shadow 0.25s ease;
@@ -1759,8 +1763,8 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
 
 .fun-note-body {
   font-family: var(--font-serif);
-  font-size: clamp(1.08rem, 1.35vw, 1.26rem);
-  line-height: 1.28;
+  font-size: clamp(0.98rem, 1.18vw, 1.12rem);
+  line-height: 1.26;
   color: #141118;
 }
 
@@ -1797,8 +1801,8 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
 
 .polaroid-frame-card {
   width: 100%;
-  max-width: 460px;
-  padding: 0.75rem 0.75rem 1.05rem;
+  max-width: 400px;
+  padding: 0.65rem 0.65rem 0.9rem;
   border-radius: 4px;
   background: #FAF7F2;
   color: #181412;
@@ -1833,7 +1837,7 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
 .polaroid-photo-window {
   position: relative;
   width: 100%;
-  height: clamp(175px, 28dvh, 250px);
+  height: clamp(155px, 24dvh, 215px);
   overflow: hidden;
   background: #1f1916;
 }
@@ -2019,15 +2023,15 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
 
 .summary-letter-headline {
   font-family: var(--font-serif);
-  font-size: clamp(1.85rem, 3vw, 2.6rem);
+  font-size: clamp(1.6rem, 2.5vw, 2.2rem);
   font-weight: 400;
   line-height: 1.02;
 }
 
 .summary-letter-body {
-  font-size: clamp(0.88rem, 1.15vw, 1.02rem);
+  font-size: clamp(0.82rem, 1vw, 0.92rem);
   color: var(--sec-muted);
-  line-height: 1.58;
+  line-height: 1.54;
 }
 
 .summary-word-block {
@@ -2186,14 +2190,14 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
 .stage-nav-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.52rem 0.95rem;
+  gap: 0.35rem;
+  padding: 0.42rem 0.82rem;
   border-radius: 999px;
   border: 1px solid var(--sec-border);
   background: var(--sec-card-bg);
   color: var(--sec-text);
   font-family: var(--font-sans);
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
   backdrop-filter: blur(14px);
