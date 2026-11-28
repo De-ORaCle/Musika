@@ -3173,24 +3173,563 @@ body.is-audio-playing .vinyl-floating-notes {
 
 /* Main Scrollable Studio Editor Canvas */
 .studio-main-canvas {
-  padding: clamp(1.25rem, 2.5vw, 2.25rem);
+  padding: clamp(1.1rem, 2.2vw, 2rem);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 1.35rem;
+  gap: 1.2rem;
+  background: radial-gradient(circle at 50% 0%, rgba(232, 78, 27, 0.08) 0%, #100e16 55%);
+}
+
+/* Live Chapter Banner with Inline Title/Subtitle Editing & 3-Step Mode Tabs */
+.studio-hero-banner {
+  max-width: 980px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 1.35rem 1.5rem 0;
+  border-radius: 16px;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, rgba(23, 21, 34, 0.94) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.studio-hero-banner::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--st-accent, #e84e1b);
+}
+
+.studio-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.studio-hero-identity {
+  flex: 1;
+  min-width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.studio-hero-eyebrow-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.studio-track-badge {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  background: var(--st-accent, #e84e1b);
+  color: #111;
+}
+
+.studio-inline-eyebrow-input {
+  background: transparent;
+  border: 1px dashed transparent;
+  border-radius: 6px;
+  padding: 0.15rem 0.45rem;
+  color: #cbd5e1;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  width: 240px;
+  transition: all 0.2s ease;
+}
+
+.studio-inline-eyebrow-input:hover,
+.studio-inline-eyebrow-input:focus {
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.05);
+  outline: none;
+}
+
+.studio-inline-title-input {
+  background: transparent;
+  border: 1px dashed transparent;
+  border-radius: 8px;
+  padding: 0.15rem 0.45rem;
+  margin-left: -0.45rem;
+  color: #fff;
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 2.8vw, 2.35rem);
+  line-height: 1.05;
+  width: 100%;
+  transition: all 0.2s ease;
+}
+
+.studio-inline-title-input:hover,
+.studio-inline-title-input:focus {
+  border-color: var(--st-accent, #e84e1b);
+  background: rgba(255, 255, 255, 0.05);
+  outline: none;
+}
+
+.studio-inline-subtitle-input {
+  background: transparent;
+  border: 1px dashed transparent;
+  border-radius: 6px;
+  padding: 0.2rem 0.45rem;
+  margin-left: -0.45rem;
+  color: #94a3b8;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  width: 100%;
+  transition: all 0.2s ease;
+}
+
+.studio-inline-subtitle-input:hover,
+.studio-inline-subtitle-input:focus {
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f1f5f9;
+  outline: none;
+}
+
+.studio-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.studio-chip-btn {
+  padding: 0.42rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.studio-chip-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+.studio-chip-btn.is-danger {
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.3);
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.studio-chip-btn.is-danger:hover {
+  background: rgba(239, 68, 68, 0.24);
+}
+
+/* 3-Step Focused Workspace Tabs */
+.studio-subtab-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.65rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.studio-subtab-btn {
+  text-align: left;
+  padding: 0.75rem 0.95rem;
+  border-radius: 12px 12px 0 0;
+  border: 1px solid transparent;
+  border-bottom: 3px solid transparent;
+  background: rgba(255, 255, 255, 0.03);
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.studio-subtab-btn:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #f8fafc;
+}
+
+.studio-subtab-btn.active {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.12);
+  border-bottom-color: var(--st-accent, #e84e1b);
+  color: #fff;
+}
+
+.subtab-step {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.studio-subtab-btn.active .subtab-step {
+  background: var(--st-accent, #e84e1b);
+  color: #111;
+}
+
+.subtab-copy {
+  min-width: 0;
+}
+
+.subtab-copy strong {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.subtab-copy span {
+  display: block;
+  font-size: 0.72rem;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.studio-tab-pane {
+  max-width: 980px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
 }
 
 .studio-panel-card {
-  max-width: 920px;
+  max-width: 980px;
   width: 100%;
   margin: 0 auto;
   padding: 1.35rem 1.5rem;
-  border-radius: 12px;
+  border-radius: 16px;
   background: #171522;
   border: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   flex-direction: column;
+  gap: 1.05rem;
+}
+
+/* 2-Column Visual Card Grid for Goals, Sticky Notes, Projects, Photos, Excerpts */
+.studio-visual-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: 0.95rem;
+}
+
+@media (max-width: 860px) {
+  .studio-visual-cards-grid,
+  .studio-subtab-bar {
+    grid-template-columns: 1fr;
+  }
+}
+
+.studio-bold-input {
+  font-weight: 700 !important;
+  color: #fff !important;
+  background: rgba(255, 255, 255, 0.09) !important;
+}
+
+/* Learning Deck Switcher Pills inside Studio */
+.studio-deck-pill-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.studio-deck-pill {
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.studio-deck-pill.active {
+  background: var(--sec-accent);
+  color: #111;
+  border-color: var(--sec-accent);
+}
+
+/* Photo Thumbnail Banner inside Studio Pictures Editor */
+.studio-photo-thumb-banner {
+  position: relative;
+  height: 135px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #0d0b12;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.studio-photo-thumb-banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.studio-photo-frame-pill {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.55rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #f5b062;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.studio-photo-upload-btn {
+  position: absolute;
+  bottom: 0.5rem;
+  right: 0.55rem;
+  padding: 0.32rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(18, 16, 27, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.studio-photo-upload-btn:hover {
+  background: var(--sec-accent);
+  color: #111;
+}
+
+.studio-photo-del-btn {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.55rem;
+}
+
+/* Turntable Deck inside Soundtrack Tab */
+.studio-song-magic-box {
+  padding: 1rem 1.15rem;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(232, 78, 27, 0.14) 0%, rgba(41, 82, 255, 0.1) 100%);
+  border: 1px solid rgba(232, 78, 27, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.magic-box-label strong {
+  display: block;
+  font-size: 0.92rem;
+  color: #fff;
+}
+
+.magic-box-label span {
+  font-size: 0.78rem;
+  color: #cbd5e1;
+}
+
+.studio-turntable-card {
+  display: grid;
+  grid-template-columns: 185px 1fr;
+  gap: 1.35rem;
+  align-items: start;
+  padding-top: 0.5rem;
+}
+
+@media (max-width: 720px) {
+  .studio-turntable-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+.studio-turntable-disc-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.studio-mini-vinyl {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, #111 0 24%, #221e29 25% 100%);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  position: relative;
+}
+
+.studio-mini-vinyl img {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--tt-accent, #e84e1b);
+}
+
+.studio-mini-vinyl span {
+  font-size: 1.6rem;
+  color: var(--tt-accent, #e84e1b);
+}
+
+.studio-audition-btn {
+  width: 100%;
+  text-align: center;
+}
+
+.studio-turntable-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.studio-time-input-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.studio-time-input-row input {
+  width: 95px;
+}
+
+.studio-time-hint {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+
+/* Visual Layout Arrangement Cards & One-Click Palette Swatches */
+.studio-layout-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+}
+
+@media (max-width: 780px) {
+  .studio-layout-picker-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.studio-layout-card {
+  text-align: left;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  color: #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.studio-layout-card:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.studio-layout-card.active {
+  background: rgba(232, 78, 27, 0.16);
+  border-color: var(--sec-accent);
+  box-shadow: 0 0 0 1px var(--sec-accent);
+}
+
+.layout-card-num {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--sec-accent);
+}
+
+.studio-layout-card strong {
+  font-size: 0.88rem;
+  color: #fff;
+}
+
+.studio-layout-card span:last-child {
+  font-size: 0.73rem;
+  color: #94a3b8;
+}
+
+.studio-swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.studio-swatch-pill {
+  padding: 0.48rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e2e8f0;
+  font-size: 0.76rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.studio-swatch-pill:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--sec-accent);
+}
+
+.swatch-dots {
+  display: inline-flex;
+  align-items: center;
+}
+
+.swatch-dots i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  margin-right: -4px;
+  display: inline-block;
 }
 
 .studio-panel-header {

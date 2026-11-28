@@ -292,6 +292,8 @@ class MusikaApp {
     this.cancelResetConfirmBtn = document.getElementById("cancel-reset-confirm-btn");
     this.confirmResetDefaultBtn = document.getElementById("confirm-reset-default-btn");
     this.studioSelectedTarget = "identity"; // 'identity' or integer section index
+    this.studioActiveSubTab = "content"; // 'content' | 'music' | 'design'
+    this.studioActiveLearningTabIdx = 0;
     this.isStudioOpen = false;
 
     // Floating Vinyl Disc & Popover DOM
@@ -2388,10 +2390,10 @@ class MusikaApp {
           role="button"
           tabindex="0"
         >
-          <span class="studio-nav-num">${String(idx + 1).padStart(2, "0")}</span>
+          <span class="studio-nav-num" style="background:${this._escapeAttr(sec.theme?.accent || "#E84E1B")}22;color:${this._escapeAttr(sec.theme?.accent || "#E84E1B")};border:1px solid ${this._escapeAttr(sec.theme?.accent || "#E84E1B")}55;">${String(idx + 1).padStart(2, "0")}</span>
           <div class="studio-nav-meta">
-            <strong>${sec.title}</strong>
-            <span>${layoutLabels[sec.type] || sec.type} • ♪ ${sec.track?.title || "Untitled"}</span>
+            <strong>${this._escapeAttr(sec.title)}</strong>
+            <span>${layoutLabels[sec.type] || sec.type} • ♪ ${this._escapeAttr(sec.track?.title || "Untitled")}</span>
           </div>
           <div class="studio-order-btns">
             <button
@@ -2523,198 +2525,332 @@ class MusikaApp {
       return;
     }
 
+    const activeTab = this.studioActiveSubTab || "content";
+    const accentColor = sec.theme?.accent || "#E84E1B";
+    const bgColor = sec.theme?.bg || "#16141f";
+    const textColor = sec.theme?.text || "#FAF8FF";
+
+    const layoutOptions = [
+      { id: "intro", num: "01", name: "Vinyl Jacket Intro", desc: "LP Sleeve + Hero Headline + Bio" },
+      { id: "goals", num: "02", name: "Field Ledger Cards", desc: "Filterable Stamped Milestone Grid" },
+      { id: "music", num: "03", name: "J-Card & Tracklist", desc: "3 Listening Stats + Interactive Crate" },
+      { id: "learning", num: "04", name: "Tabbed Margin Slips", desc: "3 Switchable Decks of Dog-Eared Notes" },
+      { id: "projects", num: "05", name: "Gatefold Case Study", desc: "Project Index + Spotlight Spread" },
+      { id: "impact", num: "06", name: "Stat Ribbon & Postcards", desc: "4 Counter Columns + Saved Postcards" },
+      { id: "fun", num: "07", name: "Sticky Note River", desc: "Dual-Lane Flowing Handwritten Scraps" },
+      { id: "pictures", num: "08", name: "Polaroid & 35mm Sheet", desc: "Instant Print Frame + Contact Sheet" },
+      { id: "summary", num: "09", name: "Closing Letter & LP Back", desc: "Final Reflection + Full Record Tracklist" }
+    ];
+
+    const paletteSwatches = [
+      { id: "sunset", name: "Cream & Tangerine", bg: "#FBF5EC", accent: "#E84E1B", text: "#16131A" },
+      { id: "emerald", name: "Alpine Emerald", bg: "#10241D", accent: "#EFA055", text: "#F3FAF6" },
+      { id: "neon", name: "Obsidian & Lime", bg: "#0D0B14", accent: "#C8F526", text: "#FAF8FF" },
+      { id: "cosmic", name: "Deep Indigo & Mint", bg: "#161436", accent: "#5EEAD4", text: "#F8FAFC" },
+      { id: "pastel", name: "Warm Paper & Rose", bg: "#FBF2D5", accent: "#E8357E", text: "#1D1924" }
+    ];
+
     this.studioMainCanvasEl.innerHTML = `
-      <!-- PANEL 1: CHAPTER HEADER, DISPLAY ARRANGEMENT & VISUAL THEME -->
-      <div class="studio-panel-card">
-        <div class="studio-panel-header">
-          <div>
-            <span class="studio-panel-eyebrow">TRACK ${sec.number} • LAYOUT & APPEARANCE</span>
-            <h2 class="studio-panel-title">${this._escapeAttr(sec.title)}</h2>
+      <!-- LIVE CHAPTER BANNER & WORKSPACE MODE TABS -->
+      <div class="studio-hero-banner" style="--st-accent:${this._escapeAttr(accentColor)}; --st-bg:${this._escapeAttr(bgColor)}; --st-text:${this._escapeAttr(textColor)};">
+        <div class="studio-hero-top">
+          <div class="studio-hero-identity">
+            <div class="studio-hero-eyebrow-row">
+              <span class="studio-track-badge">TRACK ${sec.number}</span>
+              <input
+                type="text"
+                id="st-sec-category"
+                class="studio-inline-eyebrow-input"
+                value="${this._escapeAttr(sec.category || `Side A • Track ${sec.number}`)}"
+                placeholder="Side A • Track ${sec.number}"
+                title="Click to edit eyebrow label"
+              />
+            </div>
+            <input
+              type="text"
+              id="st-sec-title"
+              class="studio-inline-title-input"
+              value="${this._escapeAttr(sec.title)}"
+              placeholder="Chapter Title..."
+              title="Click to edit chapter title"
+            />
+            <input
+              type="text"
+              id="st-sec-subtitle"
+              class="studio-inline-subtitle-input"
+              value="${this._escapeAttr(sec.subtitle || "")}"
+              placeholder="Write a one-line subtitle or reflection for this chapter..."
+              title="Click to edit chapter subtitle"
+            />
           </div>
-          <div class="studio-panel-actions">
-            <button class="btn-mini-action" id="studio-sec-up-btn" type="button" ${secIdx === 0 ? "disabled" : ""}>↑ Move Earlier</button>
-            <button class="btn-mini-action" id="studio-sec-down-btn" type="button" ${secIdx === this.config.sections.length - 1 ? "disabled" : ""}>↓ Move Later</button>
-            <button class="btn-mini-action" id="studio-sec-dup-btn" type="button">Duplicate Chapter</button>
-            <button class="btn-mini-danger" id="studio-sec-del-btn" type="button">Delete Chapter</button>
+
+          <div class="studio-hero-actions">
+            <button class="studio-chip-btn" id="studio-preview-this-sec-btn" type="button" title="Jump to this chapter on the live stage">
+              👁 Preview Track ${sec.number}
+            </button>
+            <button class="studio-chip-btn" id="studio-sec-dup-btn" type="button" title="Duplicate this chapter">
+              ⧉ Duplicate
+            </button>
+            <button class="studio-chip-btn is-danger" id="studio-sec-del-btn" type="button" title="Delete this chapter">
+              ✕ Delete
+            </button>
           </div>
         </div>
 
-        <div class="form-grid-2">
-          <label class="form-field">
-            <span>Chapter Title *</span>
-            <input type="text" id="st-sec-title" value="${this._escapeAttr(sec.title)}" />
-          </label>
-          <label class="form-field">
-            <span>Category / Side Eyebrow</span>
-            <input type="text" id="st-sec-category" value="${this._escapeAttr(sec.category || "")}" />
-          </label>
-        </div>
-
-        <label class="form-field">
-          <span>Chapter Subtitle / Opening Reflection</span>
-          <input type="text" id="st-sec-subtitle" value="${this._escapeAttr(sec.subtitle || "")}" />
-        </label>
-
-        <div class="form-grid-2">
-          <label class="form-field">
-            <span>Display Arrangement (Section Visual Layout)</span>
-            <select id="st-sec-type">
-              <option value="intro" ${sec.type === "intro" ? "selected" : ""}>01. Physical LP Vinyl Jacket & Liner Intro</option>
-              <option value="goals" ${sec.type === "goals" ? "selected" : ""}>02. Field Ledger & Stamped Milestone Cards</option>
-              <option value="music" ${sec.type === "music" ? "selected" : ""}>03. Typographic J-Card Poster & Vinyl Tracklist</option>
-              <option value="learning" ${sec.type === "learning" ? "selected" : ""}>04. Tabbed Margin Notes & Dog-Eared Excerpt Slips</option>
-              <option value="projects" ${sec.type === "projects" ? "selected" : ""}>05. Gatefold Record Case Study Spread & Index</option>
-              <option value="impact" ${sec.type === "impact" ? "selected" : ""}>06. Editorial Stat Ribbon & Postcard Correspondence</option>
-              <option value="fun" ${sec.type === "fun" ? "selected" : ""}>07. Dual-Lane Flowing Handwritten Sticky Note River</option>
-              <option value="pictures" ${sec.type === "pictures" ? "selected" : ""}>08. Instant Print (Polaroid) & 35mm Contact Sheet</option>
-              <option value="summary" ${sec.type === "summary" ? "selected" : ""}>09. Closing Liner Letter & Side A/B LP Back-Cover</option>
-            </select>
-          </label>
-
-          <label class="form-field">
-            <span>Quick Color Theme Preset</span>
-            <select id="st-sec-palette-preset">
-              <option value="">— Keep Current / Custom Colors —</option>
-              <option value="sunset">Warm Cream & Tangerine Sunset</option>
-              <option value="emerald">Alpine Emerald & Golden Amber</option>
-              <option value="neon">Vinyl Obsidian & Acid Lime</option>
-              <option value="cosmic">Deep Indigo & Cyber Mint</option>
-              <option value="pastel">Warm Paper & Bubblegum Pink</option>
-            </select>
-          </label>
-        </div>
-
-        <div class="form-grid-3">
-          <label class="form-field">
-            <span>Background Color</span>
-            <div class="studio-color-row">
-              <input type="color" id="st-theme-bg-picker" value="${this._toHexColor(sec.theme?.bg, "#16141f")}" />
-              <input type="text" id="st-theme-bg-text" value="${this._escapeAttr(sec.theme?.bg || "#16141f")}" />
+        <!-- 3-STEP FOCUSED WORKSPACE TABS -->
+        <div class="studio-subtab-bar" role="tablist">
+          <button
+            class="studio-subtab-btn ${activeTab === "content" ? "active" : ""}"
+            data-studio-subtab="content"
+            type="button"
+          >
+            <span class="subtab-step">1</span>
+            <div class="subtab-copy">
+              <strong>Story & Cards</strong>
+              <span>Edit headlines, cards, notes & photos</span>
             </div>
-          </label>
-          <label class="form-field">
-            <span>Primary Accent Color</span>
-            <div class="studio-color-row">
-              <input type="color" id="st-theme-accent-picker" value="${this._toHexColor(sec.theme?.accent, "#E84E1B")}" />
-              <input type="text" id="st-theme-accent-text" value="${this._escapeAttr(sec.theme?.accent || "#E84E1B")}" />
+          </button>
+
+          <button
+            class="studio-subtab-btn ${activeTab === "music" ? "active" : ""}"
+            data-studio-subtab="music"
+            type="button"
+          >
+            <span class="subtab-step">♪</span>
+            <div class="subtab-copy">
+              <strong>Soundtrack & Lyrics</strong>
+              <span>${this._escapeAttr(sec.track?.title || "Pick a song")} — ${this._escapeAttr(sec.track?.artist || "Artist")}</span>
             </div>
-          </label>
-          <label class="form-field">
-            <span>Text Color</span>
-            <div class="studio-color-row">
-              <input type="color" id="st-theme-text-picker" value="${this._toHexColor(sec.theme?.text, "#FAF8FF")}" />
-              <input type="text" id="st-theme-text-text" value="${this._escapeAttr(sec.theme?.text || "#FAF8FF")}" />
+          </button>
+
+          <button
+            class="studio-subtab-btn ${activeTab === "design" ? "active" : ""}"
+            data-studio-subtab="design"
+            type="button"
+          >
+            <span class="subtab-step">✦</span>
+            <div class="subtab-copy">
+              <strong>Layout, Colors & Stamps</strong>
+              <span>Arrangement style, palette & floating props</span>
             </div>
-          </label>
+          </button>
         </div>
       </div>
 
-      <!-- PANEL 2: SOUNDTRACK & 1-MINUTE HOOK STUDIO -->
-      <div class="studio-panel-card">
-        <div class="studio-panel-header">
-          <div>
-            <span class="studio-panel-eyebrow">CHAPTER SOUNDTRACK • 1-MINUTE HOOK & FULL STREAM</span>
-            <h2 class="studio-panel-title">♪ ${this._escapeAttr(sec.track?.title || "Untitled")} — ${this._escapeAttr(sec.track?.artist || "")}</h2>
-          </div>
-          <div class="studio-panel-actions">
-            <button class="btn-primary" id="st-audition-song-btn" type="button">▶ Audition 1-Min Hook</button>
-          </div>
-        </div>
-
-        <div class="studio-song-search-bar">
-          <input
-            type="text"
-            id="st-song-auto-query"
-            placeholder="Search any song & artist to auto-fill stream & cover (e.g. 'Starboy The Weeknd' or 'Holocene Bon Iver')..."
-          />
-          <button class="btn-primary" id="st-song-auto-btn" type="button">Auto-Find Song</button>
-        </div>
-
-        <div class="form-grid-3">
-          <label class="form-field">
-            <span>Song Title *</span>
-            <input type="text" id="st-song-title" value="${this._escapeAttr(sec.track?.title || "")}" />
-          </label>
-          <label class="form-field">
-            <span>Artist *</span>
-            <input type="text" id="st-song-artist" value="${this._escapeAttr(sec.track?.artist || "")}" />
-          </label>
-          <label class="form-field">
-            <span>Album Name</span>
-            <input type="text" id="st-song-album" value="${this._escapeAttr(sec.track?.album || "")}" />
-          </label>
-        </div>
-
-        <div class="form-grid-2">
-          <label class="form-field">
-            <span>YouTube Video ID or Full YouTube Link</span>
-            <input type="text" id="st-song-yt" value="${this._escapeAttr(sec.track?.youtubeId || "")}" placeholder="e.g. krQ0JhNX9Iw or https://youtu.be/..." />
-          </label>
-          <label class="form-field">
-            <span>1-Min Active Hook Start Timestamp (Seconds into song)</span>
-            <input type="number" id="st-song-start" min="0" max="900" value="${Number(sec.track?.startSec ?? 45)}" />
-          </label>
-        </div>
-
-        <div class="form-grid-2">
-          <label class="form-field">
-            <span>Favorite Lyric Quote</span>
-            <input type="text" id="st-song-lyric" value="${this._escapeAttr(sec.track?.lyricQuote || "")}" />
-          </label>
-          <label class="form-field">
-            <span>Why This Song Fits This Chapter (Liner Story)</span>
-            <input type="text" id="st-song-story" value="${this._escapeAttr(sec.track?.story || "")}" />
-          </label>
+      <!-- TAB 1: STORY & CARDS (CLEAN VISUAL ITEM EDITOR) -->
+      <div class="studio-tab-pane" ${activeTab === "content" ? "" : "hidden"}>
+        <div class="studio-panel-card" id="studio-items-panel">
+          ${this._renderStudioSectionItemsHTML(sec, secIdx)}
         </div>
       </div>
 
-      <!-- PANEL 3: DEEP SECTION CONTENT & ITEMS EDITOR -->
-      <div class="studio-panel-card" id="studio-items-panel">
-        ${this._renderStudioSectionItemsHTML(sec, secIdx)}
-      </div>
-
-      <!-- PANEL 4: FLOATING ARTIFACTS & SVG STAMPS EDITOR -->
-      <div class="studio-panel-card">
-        <div class="studio-panel-header">
-          <div>
-            <span class="studio-panel-eyebrow">AMBIENT STAGE ARTIFACTS</span>
-            <h2 class="studio-panel-title">Floating Stamps, Tickets & Doodles</h2>
+      <!-- TAB 2: SOUNDTRACK & LYRICS (TURNTABLE DECK EDITOR) -->
+      <div class="studio-tab-pane" ${activeTab === "music" ? "" : "hidden"}>
+        <div class="studio-panel-card">
+          <div class="studio-song-magic-box">
+            <div class="magic-box-label">
+              <strong>🔍 1-Click Song Finder</strong>
+              <span>Type any song & artist — we’ll automatically pull the stream, album cover, and real lyrics.</span>
+            </div>
+            <div class="studio-song-search-bar">
+              <input
+                type="text"
+                id="st-song-auto-query"
+                placeholder="Try 'Youth Glass Animals', 'Location Dave', 'My Way Frank Sinatra'..."
+              />
+              <button class="btn-primary" id="st-song-auto-btn" type="button">✨ Auto-Fill Song & Lyrics</button>
+            </div>
           </div>
-          <button class="btn-secondary" id="st-add-prop-btn" type="button">＋ Add Floating Artifact</button>
-        </div>
-        <div class="studio-items-list" id="st-props-list">
-          ${(sec.floatingProps || [])
-            .map(
-              (p, pIdx) => `
-            <div class="studio-subitem-card" data-prop-idx="${pIdx}">
+
+          <div class="studio-turntable-card">
+            <div class="studio-turntable-disc-preview" style="--tt-accent:${this._escapeAttr(accentColor)};">
+              <div class="studio-mini-vinyl">
+                ${
+                  sec.track?.artworkUrl
+                    ? `<img src="${this._escapeAttr(sec.track.artworkUrl)}" alt="" />`
+                    : `<span>♪</span>`
+                }
+              </div>
+              <button class="btn-primary studio-audition-btn" id="st-audition-song-btn" type="button">
+                ▶ Test 1-Min Hook
+              </button>
+            </div>
+
+            <div class="studio-turntable-fields">
               <div class="form-grid-3">
                 <label class="form-field">
-                  <span>Artifact Style</span>
-                  <select data-prop-field="kind">
-                    <option value="stamp" ${p.kind === "stamp" ? "selected" : ""}>Rubber Ink Stamp</option>
-                    <option value="ticket" ${p.kind === "ticket" ? "selected" : ""}>Notched Ticket Stub</option>
-                    <option value="doodle-star" ${p.kind === "doodle-star" ? "selected" : ""}>4-Point Star Doodle</option>
-                    <option value="doodle-wave" ${p.kind === "doodle-wave" ? "selected" : ""}>Audio Waveform Scribble</option>
-                    <option value="tape-counter" ${p.kind === "tape-counter" ? "selected" : ""}>Reel Tape Counter</option>
-                  </select>
+                  <span>Song Title *</span>
+                  <input type="text" id="st-song-title" value="${this._escapeAttr(sec.track?.title || "")}" />
                 </label>
                 <label class="form-field">
-                  <span>Stamp / Artifact Label</span>
-                  <input type="text" data-prop-field="label" value="${this._escapeAttr(p.label || "")}" />
+                  <span>Artist *</span>
+                  <input type="text" id="st-song-artist" value="${this._escapeAttr(sec.track?.artist || "")}" />
                 </label>
-                <div class="form-field">
-                  <span>Position X% / Y% & Action</span>
-                  <div style="display:flex;gap:0.35rem;align-items:center;">
-                    <input type="number" data-prop-field="x" min="2" max="92" value="${Number(p.x ?? 10)}" style="width:60px;" title="Horizontal %" />
-                    <input type="number" data-prop-field="y" min="8" max="88" value="${Number(p.y ?? 18)}" style="width:60px;" title="Vertical %" />
-                    <button class="btn-mini-danger" data-del-prop="${pIdx}" type="button">Remove</button>
+                <label class="form-field">
+                  <span>Album Name</span>
+                  <input type="text" id="st-song-album" value="${this._escapeAttr(sec.track?.album || "")}" />
+                </label>
+              </div>
+
+              <div class="form-grid-2">
+                <label class="form-field">
+                  <span>1-Minute Hook Start Time (Seconds into song)</span>
+                  <div class="studio-time-input-row">
+                    <input type="number" id="st-song-start" min="0" max="900" value="${Number(sec.track?.startSec ?? 45)}" />
+                    <span class="studio-time-hint">Plays from <strong>${Math.floor(Number(sec.track?.startSec ?? 45) / 60)}:${String(Number(sec.track?.startSec ?? 45) % 60).padStart(2, "0")}</strong> for 60s</span>
                   </div>
+                </label>
+                <label class="form-field">
+                  <span>YouTube Link or Video ID (Auto-filled)</span>
+                  <input type="text" id="st-song-yt" value="${this._escapeAttr(sec.track?.youtubeId || "")}" placeholder="e.g. krQ0JhNX9Iw or paste YouTube URL" />
+                </label>
+              </div>
+
+              <label class="form-field">
+                <span>Highlighted Song Lyric Quote (Shown on the vinyl sleeve)</span>
+                <input type="text" id="st-song-lyric" value="${this._escapeAttr(sec.track?.lyricQuote || "")}" placeholder="“Highlighted line from the song lyrics…”" />
+              </label>
+
+              <label class="form-field">
+                <span>Why This Song Fits This Chapter (Your Personal Liner Note)</span>
+                <textarea id="st-song-story" rows="2" placeholder="Why does this song remind you of this chapter of your year?">${this._escapeAttr(sec.track?.story || "")}</textarea>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: LAYOUT, COLORS & FLOATING STAMPS -->
+      <div class="studio-tab-pane" ${activeTab === "design" ? "" : "hidden"}>
+        <div class="studio-panel-card">
+          <div class="studio-panel-header">
+            <div>
+              <span class="studio-panel-eyebrow">1. SECTION DISPLAY ARRANGEMENT</span>
+              <h2 class="studio-panel-title">Choose How This Chapter Looks</h2>
+            </div>
+          </div>
+
+          <div class="studio-layout-picker-grid">
+            ${layoutOptions
+              .map(
+                (opt) => `
+              <button
+                type="button"
+                class="studio-layout-card ${sec.type === opt.id ? "active" : ""}"
+                data-pick-layout="${opt.id}"
+              >
+                <span class="layout-card-num">${opt.num}</span>
+                <strong>${opt.name}</strong>
+                <span>${opt.desc}</span>
+              </button>
+            `
+              )
+              .join("")}
+          </div>
+        </div>
+
+        <div class="studio-panel-card">
+          <div class="studio-panel-header">
+            <div>
+              <span class="studio-panel-eyebrow">2. CHAPTER COLOR PALETTE</span>
+              <h2 class="studio-panel-title">One-Click Theme Swatches & Custom Colors</h2>
+            </div>
+          </div>
+
+          <div class="studio-swatch-row">
+            ${paletteSwatches
+              .map(
+                (sw) => `
+              <button
+                type="button"
+                class="studio-swatch-pill"
+                data-pick-palette="${sw.id}"
+              >
+                <span class="swatch-dots">
+                  <i style="background:${sw.bg};"></i>
+                  <i style="background:${sw.accent};"></i>
+                  <i style="background:${sw.text};"></i>
+                </span>
+                <span>${sw.name}</span>
+              </button>
+            `
+              )
+              .join("")}
+          </div>
+
+          <div class="form-grid-3">
+            <label class="form-field">
+              <span>Background Color</span>
+              <div class="studio-color-row">
+                <input type="color" id="st-theme-bg-picker" value="${this._toHexColor(sec.theme?.bg, "#16141f")}" />
+                <input type="text" id="st-theme-bg-text" value="${this._escapeAttr(sec.theme?.bg || "#16141f")}" />
+              </div>
+            </label>
+            <label class="form-field">
+              <span>Primary Accent Color</span>
+              <div class="studio-color-row">
+                <input type="color" id="st-theme-accent-picker" value="${this._toHexColor(sec.theme?.accent, "#E84E1B")}" />
+                <input type="text" id="st-theme-accent-text" value="${this._escapeAttr(sec.theme?.accent || "#E84E1B")}" />
+              </div>
+            </label>
+            <label class="form-field">
+              <span>Text Color</span>
+              <div class="studio-color-row">
+                <input type="color" id="st-theme-text-picker" value="${this._toHexColor(sec.theme?.text, "#FAF8FF")}" />
+                <input type="text" id="st-theme-text-text" value="${this._escapeAttr(sec.theme?.text || "#FAF8FF")}" />
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="studio-panel-card">
+          <div class="studio-panel-header">
+            <div>
+              <span class="studio-panel-eyebrow">3. AMBIENT STAGE ARTIFACTS</span>
+              <h2 class="studio-panel-title">Floating Stamps, Tickets & Doodles</h2>
+            </div>
+            <button class="btn-secondary" id="st-add-prop-btn" type="button">＋ Add Floating Stamp</button>
+          </div>
+          <div class="studio-visual-cards-grid" id="st-props-list">
+            ${(sec.floatingProps || [])
+              .map(
+                (p, pIdx) => `
+              <div class="studio-subitem-card" data-prop-idx="${pIdx}">
+                <div class="studio-subitem-top">
+                  <span class="studio-subitem-label">ARTIFACT #0${pIdx + 1}</span>
+                  <button class="btn-mini-danger" data-del-prop="${pIdx}" type="button">Remove</button>
+                </div>
+                <div class="form-grid-2">
+                  <label class="form-field">
+                    <span>Style</span>
+                    <select data-prop-field="kind">
+                      <option value="stamp" ${p.kind === "stamp" ? "selected" : ""}>Rubber Ink Stamp</option>
+                      <option value="ticket" ${p.kind === "ticket" ? "selected" : ""}>Ticket Stub</option>
+                      <option value="doodle-star" ${p.kind === "doodle-star" ? "selected" : ""}>4-Point Star</option>
+                      <option value="doodle-wave" ${p.kind === "doodle-wave" ? "selected" : ""}>Audio Wave</option>
+                      <option value="tape-counter" ${p.kind === "tape-counter" ? "selected" : ""}>Tape Counter</option>
+                    </select>
+                  </label>
+                  <label class="form-field">
+                    <span>Text Label</span>
+                    <input type="text" data-prop-field="label" value="${this._escapeAttr(p.label || "")}" />
+                  </label>
+                </div>
+                <div class="form-grid-2">
+                  <label class="form-field">
+                    <span>Horizontal Position (${Number(p.x ?? 10)}%)</span>
+                    <input type="number" data-prop-field="x" min="2" max="92" value="${Number(p.x ?? 10)}" />
+                  </label>
+                  <label class="form-field">
+                    <span>Vertical Position (${Number(p.y ?? 18)}%)</span>
+                    <input type="number" data-prop-field="y" min="8" max="88" value="${Number(p.y ?? 18)}" />
+                  </label>
                 </div>
               </div>
-            </div>
-          `
-            )
-            .join("")}
+            `
+              )
+              .join("")}
+          </div>
         </div>
       </div>
     `;
@@ -2888,53 +3024,52 @@ class MusikaApp {
         <div class="studio-panel-header">
           <div>
             <span class="studio-panel-eyebrow">FIELD LEDGER & STAMPED MILESTONES</span>
-            <h2 class="studio-panel-title">Goals & Milestones (${goals.length})</h2>
+            <h2 class="studio-panel-title">Your Goals & Milestones (${goals.length})</h2>
           </div>
           <button class="btn-primary" id="st-add-goal-btn" type="button">＋ Add Milestone Card</button>
         </div>
         <label class="form-field">
-          <span>Section Pull-Quote Header</span>
-          <input type="text" id="st-goals-quote" value="${this._escapeAttr(c.pullQuote || "")}" />
+          <span>Opening Pull-Quote (Shown at the top of the ledger)</span>
+          <input type="text" id="st-goals-quote" value="${this._escapeAttr(c.pullQuote || "")}" placeholder="e.g. Eleven promises kept, one still in motion..." />
         </label>
-        <div class="studio-items-list">
+        <div class="studio-visual-cards-grid">
           ${goals
             .map(
               (g, i) => `
-            <div class="studio-subitem-card" data-goal-idx="${i}">
+            <div class="studio-subitem-card studio-ledger-preview-card" data-goal-idx="${i}">
               <div class="studio-subitem-top">
-                <span class="studio-subitem-label">MILESTONE #${String(i + 1).padStart(2, "0")}</span>
-                <div class="studio-subitem-controls">
-                  <button class="btn-mini-danger" data-del-goal="${i}" type="button">Remove</button>
-                </div>
+                <span class="studio-subitem-label">#${String(i + 1).padStart(2, "0")} • ${this._escapeAttr(g.category || "GOAL").toUpperCase()}</span>
+                <button class="btn-mini-danger" data-del-goal="${i}" type="button">Remove</button>
               </div>
+              <label class="form-field">
+                <span>Goal or Milestone *</span>
+                <input type="text" data-goal-field="title" class="studio-bold-input" value="${this._escapeAttr(g.title || "")}" placeholder="What did you set out to do?" />
+              </label>
+              <label class="form-field">
+                <span>How It Unfolded (Short story or reflection)</span>
+                <textarea data-goal-field="note" rows="2" placeholder="What happened along the way?">${this._escapeAttr(g.note || "")}</textarea>
+              </label>
               <div class="form-grid-3">
                 <label class="form-field">
-                  <span>Goal / Milestone Title</span>
-                  <input type="text" data-goal-field="title" value="${this._escapeAttr(g.title || "")}" />
+                  <span>Category</span>
+                  <input type="text" data-goal-field="category" value="${this._escapeAttr(g.category || "")}" placeholder="Craft" />
                 </label>
                 <label class="form-field">
-                  <span>Category & Month</span>
-                  <div style="display:flex;gap:0.35rem;">
-                    <input type="text" data-goal-field="category" value="${this._escapeAttr(g.category || "")}" placeholder="Craft" />
-                    <input type="text" data-goal-field="month" value="${this._escapeAttr(g.month || "")}" placeholder="MAY" style="width:85px;" />
-                  </div>
+                  <span>Month</span>
+                  <input type="text" data-goal-field="month" value="${this._escapeAttr(g.month || "")}" placeholder="MAY" />
                 </label>
                 <label class="form-field">
-                  <span>Filter Group & Ink Stamp Label</span>
-                  <div style="display:flex;gap:0.35rem;">
+                  <span>Status & Stamp</span>
+                  <div style="display:flex;gap:0.3rem;">
                     <select data-goal-field="status">
                       <option value="crushed" ${g.status === "crushed" ? "selected" : ""}>Kept</option>
                       <option value="progress" ${g.status === "progress" ? "selected" : ""}>In Motion</option>
                       <option value="pivot" ${g.status === "pivot" ? "selected" : ""}>Plot Twist</option>
                     </select>
-                    <input type="text" data-goal-field="statusLabel" value="${this._escapeAttr(g.statusLabel || "KEPT")}" style="width:95px;" />
+                    <input type="text" data-goal-field="statusLabel" value="${this._escapeAttr(g.statusLabel || "KEPT")}" style="width:78px;" title="Stamp badge text" />
                   </div>
                 </label>
               </div>
-              <label class="form-field">
-                <span>Reflection Note</span>
-                <input type="text" data-goal-field="note" value="${this._escapeAttr(g.note || "")}" />
-              </label>
             </div>
           `
             )
@@ -3028,57 +3163,84 @@ class MusikaApp {
     // 4. LEARNING TABBED MARGIN SLIPS ARRANGEMENT
     if (sec.type === "learning") {
       const tabs = c.tabs || [];
+      if (this.studioActiveLearningTabIdx >= tabs.length) {
+        this.studioActiveLearningTabIdx = 0;
+      }
+      const activeIdx = this.studioActiveLearningTabIdx || 0;
+      const activeTabObj = tabs[activeIdx] || tabs[0];
+
       return `
         <div class="studio-panel-header">
           <div>
             <span class="studio-panel-eyebrow">MARGIN NOTES & DOG-EARED EXCERPT SLIPS</span>
-            <h2 class="studio-panel-title">Learning Decks & Excerpts</h2>
+            <h2 class="studio-panel-title">Switch Deck to Edit Excerpts</h2>
           </div>
+          ${
+            activeTabObj
+              ? `<button class="btn-primary" data-add-lslip="${activeIdx}" type="button">＋ Add Slip to “${this._escapeAttr(activeTabObj.label)}”</button>`
+              : ""
+          }
         </div>
-        <div class="studio-items-list">
+
+        <div class="studio-deck-pill-bar">
           ${tabs
             .map(
               (tab, tIdx) => `
-            <div class="studio-subitem-card" data-ltab-idx="${tIdx}">
-              <div class="studio-subitem-top">
-                <label class="form-field" style="flex:1;max-width:320px;">
-                  <span>Tab ${tIdx + 1} Title</span>
-                  <input type="text" data-ltab-label="${tIdx}" value="${this._escapeAttr(tab.label || "")}" />
-                </label>
-                <button class="btn-secondary" data-add-lslip="${tIdx}" type="button">＋ Add Slip to “${this._escapeAttr(tab.label)}”</button>
-              </div>
-              <div class="studio-items-list">
-                ${(tab.items || [])
-                  .map(
-                    (item, sIdx) => `
-                  <div class="studio-subitem-card" data-lslip-tab="${tIdx}" data-lslip-idx="${sIdx}" style="background:rgba(0,0,0,0.2);">
-                    <div class="form-grid-2">
-                      <label class="form-field">
-                        <span>Slip Title / Book Title</span>
-                        <input type="text" data-lslip-field="title" value="${this._escapeAttr(item.title || "")}" />
-                      </label>
-                      <div class="form-field">
-                        <span>Author / Topic Tag</span>
-                        <div style="display:flex;gap:0.4rem;">
-                          <input type="text" data-lslip-field="badge" value="${this._escapeAttr(item.badge || "")}" />
-                          <button class="btn-mini-danger" data-del-lslip-tab="${tIdx}" data-del-lslip-idx="${sIdx}" type="button">Remove</button>
-                        </div>
-                      </div>
-                    </div>
-                    <label class="form-field">
-                      <span>Takeaway / Excerpt Note</span>
-                      <input type="text" data-lslip-field="note" value="${this._escapeAttr(item.note || item.takeaway || "")}" />
-                    </label>
-                  </div>
-                `
-                  )
-                  .join("")}
-              </div>
-            </div>
+            <button
+              type="button"
+              class="studio-deck-pill ${tIdx === activeIdx ? "active" : ""}"
+              data-select-ltab="${tIdx}"
+            >
+              <span>Deck 0${tIdx + 1}:</span>
+              <strong>${this._escapeAttr(tab.label || `Tab ${tIdx + 1}`)}</strong>
+              <small>(${(tab.items || []).length})</small>
+            </button>
           `
             )
             .join("")}
         </div>
+
+        ${
+          activeTabObj
+            ? `
+          <div class="studio-subitem-card" data-ltab-idx="${activeIdx}">
+            <label class="form-field" style="max-width:360px;">
+              <span>Rename Deck 0${activeIdx + 1} Title</span>
+              <input type="text" data-ltab-label="${activeIdx}" value="${this._escapeAttr(activeTabObj.label || "")}" />
+            </label>
+
+            <div class="studio-visual-cards-grid">
+              ${(activeTabObj.items || [])
+                .map(
+                  (item, sIdx) => `
+                <div class="studio-subitem-card" data-lslip-tab="${activeIdx}" data-lslip-idx="${sIdx}" style="background:rgba(0,0,0,0.24);">
+                  <div class="studio-subitem-top">
+                    <span class="studio-subitem-label">EXCERPT NO. 0${sIdx + 1}</span>
+                    <button class="btn-mini-danger" data-del-lslip-tab="${activeIdx}" data-del-lslip-idx="${sIdx}" type="button">Remove</button>
+                  </div>
+                  <div class="form-grid-2">
+                    <label class="form-field">
+                      <span>Headline / Book Title *</span>
+                      <input type="text" data-lslip-field="title" class="studio-bold-input" value="${this._escapeAttr(item.title || "")}" />
+                    </label>
+                    <label class="form-field">
+                      <span>Author / Tag</span>
+                      <input type="text" data-lslip-field="badge" value="${this._escapeAttr(item.badge || "")}" />
+                    </label>
+                  </div>
+                  <label class="form-field">
+                    <span>Takeaway / Margin Note</span>
+                    <textarea data-lslip-field="note" rows="2">${this._escapeAttr(item.note || item.takeaway || "")}</textarea>
+                  </label>
+                </div>
+              `
+                )
+                .join("")}
+            </div>
+          </div>
+        `
+            : ""
+        }
       `;
     }
 
@@ -3093,24 +3255,30 @@ class MusikaApp {
           </div>
           <button class="btn-primary" id="st-add-project-btn" type="button">＋ Add Project</button>
         </div>
-        <div class="studio-items-list">
+        <div class="studio-visual-cards-grid">
           ${projects
             .map(
               (p, i) => `
             <div class="studio-subitem-card" data-proj-idx="${i}">
               <div class="studio-subitem-top">
-                <span class="studio-subitem-label">PROJECT #${String(i + 1).padStart(2, "0")}</span>
+                <span class="studio-subitem-label">CATALOG NO. ${String(i + 1).padStart(2, "0")}</span>
                 <button class="btn-mini-danger" data-del-proj="${i}" type="button">Remove</button>
               </div>
-              <div class="form-grid-3">
+              <div class="form-grid-2">
                 <label class="form-field">
-                  <span>Project Title</span>
-                  <input type="text" data-proj-field="title" value="${this._escapeAttr(p.title || "")}" />
+                  <span>Project Title *</span>
+                  <input type="text" data-proj-field="title" class="studio-bold-input" value="${this._escapeAttr(p.title || "")}" />
                 </label>
                 <label class="form-field">
                   <span>Your Role</span>
                   <input type="text" data-proj-field="role" value="${this._escapeAttr(p.role || "")}" />
                 </label>
+              </div>
+              <label class="form-field">
+                <span>Story & Description</span>
+                <textarea data-proj-field="description" rows="2">${this._escapeAttr(p.description || "")}</textarea>
+              </label>
+              <div class="form-grid-2">
                 <label class="form-field">
                   <span>Status & Impact Stamp</span>
                   <div style="display:flex;gap:0.35rem;">
@@ -3118,23 +3286,19 @@ class MusikaApp {
                     <input type="text" data-proj-field="impact" value="${this._escapeAttr(p.impact || "")}" placeholder="Open Source" />
                   </div>
                 </label>
+                <label class="form-field">
+                  <span>Callout Label</span>
+                  <input type="text" data-proj-field="linkLabel" value="${this._escapeAttr(p.linkLabel || "")}" />
+                </label>
               </div>
-              <label class="form-field">
-                <span>Story & Description</span>
-                <textarea data-proj-field="description" rows="2">${this._escapeAttr(p.description || "")}</textarea>
-              </label>
-              <div class="form-grid-3">
+              <div class="form-grid-2">
                 <label class="form-field">
                   <span>3 Key Highlights (Comma-separated)</span>
                   <input type="text" data-proj-field="metrics" value="${this._escapeAttr((p.metrics || []).join(", "))}" />
                 </label>
                 <label class="form-field">
-                  <span>Craft / Tech Tags (Comma-separated)</span>
+                  <span>Tags (Comma-separated)</span>
                   <input type="text" data-proj-field="tags" value="${this._escapeAttr((p.tags || []).join(", "))}" />
-                </label>
-                <label class="form-field">
-                  <span>Footer Link / Callout Text</span>
-                  <input type="text" data-proj-field="linkLabel" value="${this._escapeAttr(p.linkLabel || "")}" />
                 </label>
               </div>
             </div>
@@ -3228,28 +3392,32 @@ class MusikaApp {
             <span class="studio-panel-eyebrow">FLOWING STICKY NOTE RIVER</span>
             <h2 class="studio-panel-title">Candid Memory Scraps (${notes.length})</h2>
           </div>
-          <button class="btn-primary" id="st-add-fun-note-btn" type="button">＋ Add Sticky Note</button>
+          <button class="btn-primary" id="st-add-fun-note-btn" type="button">＋ Pin New Sticky Note</button>
         </div>
-        <div class="studio-items-list">
+        <div class="studio-visual-cards-grid">
           ${notes
             .map(
               (n, i) => `
-            <div class="studio-subitem-card" data-fnote-idx="${i}">
+            <div class="studio-subitem-card studio-sticky-preview-card" data-fnote-idx="${i}" style="border-top: 4px solid ${this._escapeAttr(n.color || "#FFF185")};">
               <div class="studio-subitem-top">
-                <span class="studio-subitem-label">NOTE SCRAP #${String(i + 1).padStart(2, "0")}</span>
+                <span class="studio-subitem-label" style="color:${this._escapeAttr(n.color || "#FFF185")};">SCRAP #${String(i + 1).padStart(2, "0")}</span>
                 <button class="btn-mini-danger" data-del-fnote="${i}" type="button">Remove</button>
               </div>
+              <label class="form-field">
+                <span>Memory Note *</span>
+                <textarea data-fnote-field="note" rows="3">${this._escapeAttr(n.note || "")}</textarea>
+              </label>
               <div class="form-grid-3">
                 <label class="form-field">
-                  <span>Date & Time</span>
+                  <span>Date / Time</span>
                   <input type="text" data-fnote-field="date" value="${this._escapeAttr(n.date || "")}" />
                 </label>
                 <label class="form-field">
-                  <span>Short Tag</span>
+                  <span>Tag</span>
                   <input type="text" data-fnote-field="tag" value="${this._escapeAttr(n.tag || "")}" />
                 </label>
                 <label class="form-field">
-                  <span>Paper Tint</span>
+                  <span>Paper Color</span>
                   <select data-fnote-field="color">
                     <option value="#FFF185" ${n.color === "#FFF185" ? "selected" : ""}>Butter Yellow</option>
                     <option value="#FFD9E8" ${n.color === "#FFD9E8" ? "selected" : ""}>Blush Pink</option>
@@ -3260,10 +3428,6 @@ class MusikaApp {
                   </select>
                 </label>
               </div>
-              <label class="form-field">
-                <span>Handwritten Memory Note</span>
-                <textarea data-fnote-field="note" rows="2">${this._escapeAttr(n.note || "")}</textarea>
-              </label>
             </div>
           `
             )
@@ -3283,46 +3447,45 @@ class MusikaApp {
           </div>
           <button class="btn-primary" id="st-add-photo-btn" type="button">＋ Add Photograph</button>
         </div>
-        <label class="form-field">
+        <label class="form-field" style="max-width:360px;">
           <span>Contact Sheet Roll Title</span>
           <input type="text" id="st-pic-roll-name" value="${this._escapeAttr(c.filmRollName || "Contact Sheet • 2026")}" />
         </label>
-        <div class="studio-items-list">
+        <div class="studio-visual-cards-grid">
           ${photos
             .map(
               (p, i) => `
-            <div class="studio-subitem-card" data-photo-idx="${i}">
-              <div class="studio-subitem-top">
-                <span class="studio-subitem-label">PRINT #0${i + 1} — ${this._escapeAttr(p.title || "")}</span>
-                <button class="btn-mini-danger" data-del-photo="${i}" type="button">Remove</button>
+            <div class="studio-subitem-card studio-photo-preview-card" data-photo-idx="${i}">
+              <div class="studio-photo-thumb-banner">
+                <img src="${this._escapeAttr(p.imageUrl || "")}" alt="" />
+                <span class="studio-photo-frame-pill">FRAME ${String(i + 1).padStart(2, "0")}</span>
+                <label class="studio-photo-upload-btn">
+                  <span>📷 Upload File</span>
+                  <input type="file" data-photo-upload="${i}" accept="image/*" hidden />
+                </label>
+                <button class="btn-mini-danger studio-photo-del-btn" data-del-photo="${i}" type="button">✕</button>
               </div>
               <div class="form-grid-3">
                 <label class="form-field">
-                  <span>Photo Title</span>
-                  <input type="text" data-photo-field="title" value="${this._escapeAttr(p.title || "")}" />
+                  <span>Photo Title *</span>
+                  <input type="text" data-photo-field="title" class="studio-bold-input" value="${this._escapeAttr(p.title || "")}" />
                 </label>
                 <label class="form-field">
                   <span>Location</span>
                   <input type="text" data-photo-field="location" value="${this._escapeAttr(p.location || "")}" />
                 </label>
                 <label class="form-field">
-                  <span>Date Stamp</span>
+                  <span>Date</span>
                   <input type="text" data-photo-field="date" value="${this._escapeAttr(p.date || "")}" />
-                </label>
-              </div>
-              <div class="form-grid-2">
-                <label class="form-field">
-                  <span>Image URL (or upload file on right)</span>
-                  <input type="text" data-photo-field="imageUrl" value="${this._escapeAttr(p.imageUrl || "")}" />
-                </label>
-                <label class="form-field">
-                  <span>Upload Image From Computer</span>
-                  <input type="file" data-photo-upload="${i}" accept="image/*" />
                 </label>
               </div>
               <label class="form-field">
                 <span>Caption / Memory Behind the Print</span>
-                <input type="text" data-photo-field="caption" value="${this._escapeAttr(p.caption || "")}" />
+                <textarea data-photo-field="caption" rows="2">${this._escapeAttr(p.caption || "")}</textarea>
+              </label>
+              <label class="form-field">
+                <span>Or Paste Image URL</span>
+                <input type="text" data-photo-field="imageUrl" value="${this._escapeAttr(p.imageUrl || "")}" />
               </label>
             </div>
           `
@@ -3365,6 +3528,20 @@ class MusikaApp {
      STUDIO CHAPTER CANVAS EVENT BINDINGS (LIVE TWO-WAY UPDATES)
      ========================================================================== */
   _bindStudioChapterCanvasEvents(sec, secIdx) {
+    // 0. Sub-Tab Switcher ('content' | 'music' | 'design') & Live Stage Preview Button
+    this.studioMainCanvasEl.querySelectorAll("[data-studio-subtab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        this.studioActiveSubTab = btn.dataset.studioSubtab;
+        this._renderStudioMainCanvas();
+      });
+    });
+
+    document.getElementById("studio-preview-this-sec-btn")?.addEventListener("click", () => {
+      this._renderAll();
+      this.goToSection(secIdx, { initial: true });
+      this._closePersonalStudioModal();
+    });
+
     // 1. Move / Duplicate / Delete Chapter Actions
     document.getElementById("studio-sec-up-btn")?.addEventListener("click", () => {
       this._studioMoveChapter(secIdx, -1);
@@ -3400,7 +3577,7 @@ class MusikaApp {
       this._renderStudioMainCanvas();
     });
 
-    // 2. Basic Chapter Fields
+    // 2. Basic Chapter Fields (Inline in Banner)
     document.getElementById("st-sec-title")?.addEventListener("input", (e) => {
       sec.title = e.target.value;
       this._markStudioDirty();
@@ -3415,22 +3592,29 @@ class MusikaApp {
       this._markStudioDirty();
     });
 
-    // 3. Display Arrangement Switcher
-    document.getElementById("st-sec-type")?.addEventListener("change", (e) => {
-      this._ensureContentStructureForType(sec, e.target.value);
-      this._markStudioDirty();
-      this._renderStudioSidebar();
-      this._renderStudioMainCanvas();
+    // 3. Visual Layout Arrangement Cards
+    this.studioMainCanvasEl.querySelectorAll("[data-pick-layout]").forEach((card) => {
+      card.addEventListener("click", () => {
+        const newType = card.dataset.pickLayout;
+        this._ensureContentStructureForType(sec, newType);
+        this.studioActiveSubTab = "content";
+        this._markStudioDirty();
+        this._renderStudioSidebar();
+        this._renderStudioMainCanvas();
+      });
     });
 
-    // 4. Palette Preset & Custom Color Pickers
-    document.getElementById("st-sec-palette-preset")?.addEventListener("change", (e) => {
-      const preset = PALETTE_PRESETS[e.target.value];
-      if (preset) {
-        sec.theme = structuredClone(preset);
-        this._markStudioDirty();
-        this._renderStudioMainCanvas();
-      }
+    // 4. Visual Palette Swatches & Custom Color Pickers
+    this.studioMainCanvasEl.querySelectorAll("[data-pick-palette]").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        const preset = PALETTE_PRESETS[pill.dataset.pickPalette];
+        if (preset) {
+          sec.theme = structuredClone(preset);
+          this._markStudioDirty();
+          this._renderStudioSidebar();
+          this._renderStudioMainCanvas();
+        }
+      });
     });
 
     const bindColorPair = (pickerId, textId, prop) => {
@@ -3705,6 +3889,12 @@ class MusikaApp {
 
     // LEARNING
     if (sec.type === "learning") {
+      this.studioMainCanvasEl.querySelectorAll("[data-select-ltab]").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          this.studioActiveLearningTabIdx = Number(pill.dataset.selectLtab);
+          this._renderStudioMainCanvas();
+        });
+      });
       this.studioMainCanvasEl.querySelectorAll("[data-ltab-label]").forEach((inp) => {
         inp.addEventListener("input", () => {
           const tIdx = Number(inp.dataset.ltabLabel);
