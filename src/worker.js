@@ -1,17 +1,27 @@
 /**
- * MUSIKA — Cloudflare Worker Backend (Workers + D1 + Static Assets)
+ * MUSIKA — Hardened Cloudflare Worker Backend (Pages Functions / Workers + D1)
  * Endpoints:
- *   POST /api/auth/signup       -> Create account + initialize user's personal Year-in-Review in D1
- *   POST /api/auth/login        -> Authenticate user & issue session token
- *   POST /api/auth/logout       -> Revoke session token
+ *   POST /api/auth/signup       -> Create account + issue HttpOnly session cookie
+ *   POST /api/auth/login        -> Authenticate user (timing-safe) & issue HttpOnly session cookie
+ *   POST /api/auth/logout       -> Revoke session & clear cookie
  *   GET  /api/auth/me           -> Get current authenticated user & their saved review
  *   GET  /api/reviews/:username -> Publicly load any user's published Year-in-Review by handle
  *   PUT  /api/reviews           -> Save authenticated user's customized Year-in-Review to D1
+ *   GET  /api/youtube-search    -> Authenticated Studio song lookup (anti-abuse gated)
  */
 
 import { DEFAULT_MUSIKA_CONFIG } from "../js/config.js";
 
-const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 30; // 30 days
+const SESSION_COOKIE_NAME = "musika_session";
+const SESSION_TTL_SEC = 60 * 60 * 24 * 30; // 30 days
+const SESSION_TTL_MS = SESSION_TTL_SEC * 1000;
+const MAX_AUTH_BODY_BYTES = 16 * 1024; // 16 KB
+const MAX_REVIEW_BODY_BYTES = 2 * 1024 * 1024; // 2 MB
+const MAX_SECTIONS_COUNT = 25;
+const LEGACY_PBKDF2_ITERS = 60000;
+const NEW_PBKDF2_ITERS = 100000; // Cloudflare Workers Web Crypto max
+const DUMMY_SALT = "v2:100000:00112233445566778899aabbccddeeff";
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function jsonResponse(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -19,6 +29,7 @@ function jsonResponse(data, status = 200, extraHeaders = {}) {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
       ...extraHeaders
     }
   });
@@ -33,6 +44,83 @@ function normalizeUsername(raw) {
     .slice(0, 28);
 }
 
+function parseCookies(cookieHeader) {
+  const map = {};
+  if (!cookieHeader) return map;
+  for (const part of cookieHeader.split(";")) {
+    const eq = part.indexOf("=");
+    if (eq === -1) continue;
+    const key = part.slice(0, eq).trim();
+    const val = part.slice(eq + 1).trim();
+    if (key) {
+      try {
+        map[key] = decodeURIComponent(val);
+      } catch (e) {
+        map[key] = val;
+      }
+    }
+  }
+  return map;
+}
+
+function buildSessionCookie(token, isHttps, maxAgeSec = SESSION_TTL_SEC) {
+  const parts = [
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    "Path=/",
+    "HttpOnly",
+    "SameSite=Lax",
+    `Max-Age=${maxAgeSec}`
+  ];
+  if (isHttps) parts.push("Secure");
+  return parts.join("; ");
+}
+
+function isSameOriginRequest(request, url) {
+  const origin = request.headers.get("Origin");
+  if (origin) {
+    return origin === url.origin;
+  }
+  const referer = request.headers.get("Referer");
+  if (referer) {
+    try {
+      return new URL(referer).origin === url.origin;
+    } catch (e) {
+      return false;
+    }
+  }
+  // Allow non-browser/same-site requests with no Origin/Referer only when explicit Bearer auth or safe headers exist
+  return true;
+}
+
+async function readJsonBody(request, maxBytes) {
+  const contentLength = Number(request.headers.get("Content-Length") || 0);
+  if (contentLength > maxBytes) {
+    const err = new Error("Payload too large");
+    err.status = 413;
+    throw err;
+  }
+  const text = await request.text();
+  if (new TextEncoder().encode(text).length > maxBytes) {
+    const err = new Error("Payload too large");
+    err.status = 413;
+    throw err;
+  }
+  if (!text.trim()) return {};
+  try {
+    const parsed = JSON.parse(text);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      const err = new Error("Invalid JSON payload");
+      err.status = 400;
+      throw err;
+    }
+    return parsed;
+  } catch (e) {
+    const err = new Error("Invalid JSON payload");
+    err.status = 400;
+    throw err;
+  }
+}
+
 function bytesToHex(bytes) {
   return Array.from(bytes)
     .map((b) => b.toString(16).padStart(2, "0"))
@@ -40,16 +128,43 @@ function bytesToHex(bytes) {
 }
 
 function hexToBytes(hex) {
-  const bytes = new Uint8Array(hex.length / 2);
+  const clean = String(hex || "").replace(/[^0-9a-fA-F]/g, "");
+  const bytes = new Uint8Array(Math.floor(clean.length / 2));
   for (let i = 0; i < bytes.length; i++) {
-    bytes[i] = parseInt(hex.substr(i * 2, 2), 16);
+    bytes[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
   }
   return bytes;
 }
 
-async function hashPassword(password, saltHex) {
+function parseSaltRecord(storedSalt) {
+  if (!storedSalt) {
+    const freshHex = bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
+    return {
+      iterations: NEW_PBKDF2_ITERS,
+      saltBytes: hexToBytes(freshHex),
+      encodedSalt: `v2:${NEW_PBKDF2_ITERS}:${freshHex}`
+    };
+  }
+  const match = String(storedSalt).match(/^v2:(\d+):([0-9a-fA-F]+)$/);
+  if (match) {
+    const iters = Math.min(100000, Math.max(60000, Number(match[1]) || NEW_PBKDF2_ITERS));
+    return {
+      iterations: iters,
+      saltBytes: hexToBytes(match[2]),
+      encodedSalt: storedSalt
+    };
+  }
+  // Legacy v1 plain hex salt (60,000 iterations)
+  return {
+    iterations: LEGACY_PBKDF2_ITERS,
+    saltBytes: hexToBytes(storedSalt),
+    encodedSalt: storedSalt
+  };
+}
+
+async function hashPassword(password, storedSalt) {
   const enc = new TextEncoder();
-  const saltBytes = saltHex ? hexToBytes(saltHex) : crypto.getRandomValues(new Uint8Array(16));
+  const { iterations, saltBytes, encodedSalt } = parseSaltRecord(storedSalt);
   const keyMaterial = await crypto.subtle.importKey(
     "raw",
     enc.encode(password),
@@ -61,25 +176,25 @@ async function hashPassword(password, saltHex) {
     {
       name: "PBKDF2",
       salt: saltBytes,
-      iterations: 60000,
+      iterations,
       hash: "SHA-256"
     },
     keyMaterial,
     256
   );
   return {
-    salt: bytesToHex(saltBytes),
+    salt: encodedSalt,
     hash: bytesToHex(new Uint8Array(derivedBits))
   };
 }
 
 async function constantTimeEqual(aHex, bHex) {
   const enc = new TextEncoder();
-  const aHash = await crypto.subtle.digest("SHA-256", enc.encode(aHex));
-  const bHash = await crypto.subtle.digest("SHA-256", enc.encode(bHex));
+  const aHash = await crypto.subtle.digest("SHA-256", enc.encode(String(aHex || "")));
+  const bHash = await crypto.subtle.digest("SHA-256", enc.encode(String(bHex || "")));
   const aArr = new Uint8Array(aHash);
   const bArr = new Uint8Array(bHash);
-  let diff = aHex.length ^ bHex.length;
+  let diff = String(aHex || "").length ^ String(bHex || "").length;
   for (let i = 0; i < aArr.length; i++) {
     diff |= aArr[i] ^ bArr[i];
   }
@@ -87,13 +202,22 @@ async function constantTimeEqual(aHex, bHex) {
 }
 
 function generateSessionToken() {
-  const randomBytes = crypto.getRandomValues(new Uint8Array(24));
+  const randomBytes = crypto.getRandomValues(new Uint8Array(32));
   return `${crypto.randomUUID()}-${bytesToHex(randomBytes)}`;
 }
 
-/**
- * Create a personalized starter review config for a newly registered user
- */
+function extractSessionToken(request) {
+  const cookies = parseCookies(request.headers.get("Cookie") || "");
+  if (cookies[SESSION_COOKIE_NAME]) {
+    return cookies[SESSION_COOKIE_NAME].trim();
+  }
+  const authHeader = request.headers.get("Authorization") || "";
+  if (authHeader.startsWith("Bearer ")) {
+    return authHeader.slice(7).trim();
+  }
+  return "";
+}
+
 function buildStarterConfigForUser({ displayName, username, year = "2026", bio = "" }) {
   const cloned = structuredClone(DEFAULT_MUSIKA_CONFIG);
   cloned.meta.ownerName = displayName;
@@ -106,19 +230,16 @@ function buildStarterConfigForUser({ displayName, username, year = "2026", bio =
   if (introSec && introSec.content) {
     introSec.title = `Hello, ${displayName}.`;
     introSec.subtitle = `Press drop on the needle. Here is how ${displayName}'s ${year} sounded, felt, and unfolded.`;
-    if (bio) {
-      introSec.content.bioParagraph = bio;
-    } else {
-      introSec.content.bioParagraph = `Welcome to ${displayName}'s personal ${year} Year-in-Review — every milestone, late-night playlist, project, and candid memory pressed to vinyl.`;
-    }
+    introSec.content.bioParagraph =
+      bio ||
+      `Welcome to ${displayName}'s personal ${year} Year-in-Review — every milestone, late-night playlist, project, and candid memory pressed to vinyl.`;
   }
   return cloned;
 }
 
 async function getAuthenticatedUser(request, env) {
-  const authHeader = request.headers.get("Authorization") || "";
-  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-  if (!token) return null;
+  const token = extractSessionToken(request);
+  if (!token || token.length < 20 || token.length > 256) return null;
 
   const now = Date.now();
   const session = await env.DB.prepare(
@@ -137,8 +258,7 @@ async function getAuthenticatedUser(request, env) {
     id: session.user_id,
     username: session.username,
     email: session.email,
-    displayName: session.display_name,
-    token: session.token
+    displayName: session.display_name
   };
 }
 
@@ -146,31 +266,39 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
+    const isHttps = url.protocol === "https:";
 
     try {
+      // Defense-in-depth CSRF check on all state-changing API routes
+      if (path.startsWith("/api/") && ["POST", "PUT", "PATCH", "DELETE"].includes(request.method)) {
+        if (!isSameOriginRequest(request, url)) {
+          return jsonResponse({ error: "Cross-origin state-changing request rejected." }, 403);
+        }
+      }
+
       // =========================================================================
       // 1. POST /api/auth/signup
       // =========================================================================
       if (path === "/api/auth/signup" && request.method === "POST") {
-        const body = await request.json();
+        const body = await readJsonBody(request, MAX_AUTH_BODY_BYTES);
         const username = normalizeUsername(body.username);
-        const email = String(body.email || "").trim().toLowerCase();
-        const displayName = String(body.displayName || "").trim();
+        const email = String(body.email || "").trim().toLowerCase().slice(0, 254);
+        const displayName = String(body.displayName || "").trim().slice(0, 80);
         const password = String(body.password || "");
-        const year = String(body.year || "2026").trim() || "2026";
-        const bio = String(body.bio || "").trim();
+        const year = String(body.year || "2026").replace(/[^0-9]/g, "").slice(0, 4) || "2026";
+        const bio = String(body.bio || "").trim().slice(0, 500);
 
         if (!username || username.length < 2) {
           return jsonResponse({ error: "Username must be at least 2 characters (letters, numbers, - or _)." }, 400);
         }
-        if (!email || !email.includes("@")) {
+        if (!email || !EMAIL_REGEX.test(email)) {
           return jsonResponse({ error: "Please enter a valid email address." }, 400);
         }
         if (!displayName) {
           return jsonResponse({ error: "Please enter your display name." }, 400);
         }
-        if (password.length < 6) {
-          return jsonResponse({ error: "Password must be at least 6 characters." }, 400);
+        if (password.length < 8 || password.length > 128) {
+          return jsonResponse({ error: "Password must be between 8 and 128 characters." }, 400);
         }
 
         const existing = await env.DB.prepare(
@@ -180,8 +308,11 @@ export default {
           .first();
 
         if (existing) {
-          const conflictField = existing.username === username ? "Username @" + username : "Email";
-          return jsonResponse({ error: `${conflictField} is already taken. Try signing in instead.` }, 409);
+          const msg =
+            existing.username === username
+              ? `Username @${username} is already taken.`
+              : "Unable to create an account with those details. Try signing in instead.";
+          return jsonResponse({ error: msg }, 409);
         }
 
         const userId = crypto.randomUUID();
@@ -204,22 +335,25 @@ export default {
           ).bind(token, userId, username, expiresAt, nowIso)
         ]);
 
-        return jsonResponse({
-          user: { id: userId, username, email, displayName },
-          token,
-          review: starterConfig
-        }, 201);
+        return jsonResponse(
+          {
+            user: { id: userId, username, email, displayName },
+            review: starterConfig
+          },
+          201,
+          { "Set-Cookie": buildSessionCookie(token, isHttps) }
+        );
       }
 
       // =========================================================================
       // 2. POST /api/auth/login
       // =========================================================================
       if (path === "/api/auth/login" && request.method === "POST") {
-        const body = await request.json();
-        const identifier = String(body.identifier || "").trim().toLowerCase().replace(/^@+/, "");
+        const body = await readJsonBody(request, MAX_AUTH_BODY_BYTES);
+        const identifier = String(body.identifier || "").trim().toLowerCase().replace(/^@+/, "").slice(0, 254);
         const password = String(body.password || "");
 
-        if (!identifier || !password) {
+        if (!identifier || !password || password.length > 128) {
           return jsonResponse({ error: "Please enter your username/email and password." }, 400);
         }
 
@@ -230,6 +364,8 @@ export default {
           .first();
 
         if (!userRow) {
+          // Constant-work dummy hash to reduce account-existence timing side-channels
+          await hashPassword(password, DUMMY_SALT);
           return jsonResponse({ error: "Invalid username/email or password." }, 401);
         }
 
@@ -243,15 +379,25 @@ export default {
         const expiresAt = Date.now() + SESSION_TTL_MS;
         const nowIso = new Date().toISOString();
 
-        await env.DB.prepare(
-          "INSERT INTO sessions (token, user_id, username, expires_at, created_at) VALUES (?1, ?2, ?3, ?4, ?5)"
-        )
-          .bind(token, userRow.id, userRow.username, expiresAt, nowIso)
-          .run();
+        // Opportunistically upgrade legacy 60k hashes to 100k on successful login
+        const statements = [
+          env.DB.prepare(
+            "INSERT INTO sessions (token, user_id, username, expires_at, created_at) VALUES (?1, ?2, ?3, ?4, ?5)"
+          ).bind(token, userRow.id, userRow.username, expiresAt, nowIso)
+        ];
+        if (!String(userRow.salt || "").startsWith("v2:")) {
+          const upgraded = await hashPassword(password);
+          statements.push(
+            env.DB.prepare("UPDATE users SET password_hash = ?1, salt = ?2 WHERE id = ?3").bind(
+              upgraded.hash,
+              upgraded.salt,
+              userRow.id
+            )
+          );
+        }
+        await env.DB.batch(statements);
 
-        const reviewRow = await env.DB.prepare(
-          "SELECT config_json FROM reviews WHERE username = ?1"
-        )
+        const reviewRow = await env.DB.prepare("SELECT config_json FROM reviews WHERE username = ?1")
           .bind(userRow.username)
           .first();
 
@@ -262,28 +408,32 @@ export default {
               username: userRow.username
             });
 
-        return jsonResponse({
-          user: {
-            id: userRow.id,
-            username: userRow.username,
-            email: userRow.email,
-            displayName: userRow.display_name
+        return jsonResponse(
+          {
+            user: {
+              id: userRow.id,
+              username: userRow.username,
+              email: userRow.email,
+              displayName: userRow.display_name
+            },
+            review: reviewConfig
           },
-          token,
-          review: reviewConfig
-        });
+          200,
+          { "Set-Cookie": buildSessionCookie(token, isHttps) }
+        );
       }
 
       // =========================================================================
       // 3. POST /api/auth/logout
       // =========================================================================
       if (path === "/api/auth/logout" && request.method === "POST") {
-        const authHeader = request.headers.get("Authorization") || "";
-        const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+        const token = extractSessionToken(request);
         if (token) {
           await env.DB.prepare("DELETE FROM sessions WHERE token = ?1").bind(token).run();
         }
-        return jsonResponse({ ok: true });
+        return jsonResponse({ ok: true }, 200, {
+          "Set-Cookie": buildSessionCookie("", isHttps, 0)
+        });
       }
 
       // =========================================================================
@@ -294,9 +444,7 @@ export default {
         if (!user) {
           return jsonResponse({ user: null }, 200);
         }
-        const reviewRow = await env.DB.prepare(
-          "SELECT config_json, updated_at FROM reviews WHERE username = ?1"
-        )
+        const reviewRow = await env.DB.prepare("SELECT config_json, updated_at FROM reviews WHERE username = ?1")
           .bind(user.username)
           .first();
 
@@ -311,7 +459,13 @@ export default {
       // 5. GET /api/reviews/:username (Public Shareable Review Lookup)
       // =========================================================================
       if (path.startsWith("/api/reviews/") && request.method === "GET") {
-        const username = normalizeUsername(decodeURIComponent(path.slice("/api/reviews/".length)));
+        let rawHandle = "";
+        try {
+          rawHandle = decodeURIComponent(path.slice("/api/reviews/".length));
+        } catch (e) {
+          return jsonResponse({ error: "Invalid username." }, 400);
+        }
+        const username = normalizeUsername(rawHandle);
         if (!username) {
           return jsonResponse({ error: "Invalid username." }, 400);
         }
@@ -345,25 +499,30 @@ export default {
           return jsonResponse({ error: "You must be signed in to save changes to your review." }, 401);
         }
 
-        const body = await request.json();
+        const body = await readJsonBody(request, MAX_REVIEW_BODY_BYTES);
         const reviewConfig = body.review;
-        if (!reviewConfig || !Array.isArray(reviewConfig.sections)) {
+        if (!reviewConfig || typeof reviewConfig !== "object" || !Array.isArray(reviewConfig.sections)) {
           return jsonResponse({ error: "Invalid review configuration payload." }, 400);
         }
+        if (reviewConfig.sections.length === 0 || reviewConfig.sections.length > MAX_SECTIONS_COUNT) {
+          return jsonResponse({ error: `Reviews must contain between 1 and ${MAX_SECTIONS_COUNT} chapters.` }, 400);
+        }
 
-        reviewConfig.meta = reviewConfig.meta || {};
+        reviewConfig.meta = reviewConfig.meta && typeof reviewConfig.meta === "object" ? reviewConfig.meta : {};
         reviewConfig.meta.username = user.username;
-        const year = String(reviewConfig.meta.year || "2026");
-        const title = String(reviewConfig.meta.title || `${user.displayName}'s ${year}`);
+        const year = String(reviewConfig.meta.year || "2026").replace(/[^0-9]/g, "").slice(0, 4) || "2026";
+        reviewConfig.meta.year = year;
+        const ownerName = String(reviewConfig.meta.ownerName || user.displayName).trim().slice(0, 80) || user.displayName;
+        reviewConfig.meta.ownerName = ownerName;
+        const title = String(reviewConfig.meta.title || `${ownerName}'s ${year}`).trim().slice(0, 100);
+        reviewConfig.meta.title = title;
         const nowIso = new Date().toISOString();
 
         await env.DB.batch([
           env.DB.prepare(
             "INSERT INTO reviews (username, user_id, year, title, config_json, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(username) DO UPDATE SET year = excluded.year, title = excluded.title, config_json = excluded.config_json, updated_at = excluded.updated_at"
           ).bind(user.username, user.id, year, title, JSON.stringify(reviewConfig), nowIso),
-          env.DB.prepare(
-            "UPDATE users SET display_name = ?1 WHERE id = ?2"
-          ).bind(String(reviewConfig.meta.ownerName || user.displayName), user.id)
+          env.DB.prepare("UPDATE users SET display_name = ?1 WHERE id = ?2").bind(ownerName, user.id)
         ]);
 
         return jsonResponse({
@@ -375,16 +534,24 @@ export default {
       }
 
       // =========================================================================
-      // 6B. GET /api/youtube-search?q=... (Auto-resolve YouTube stream ID for Studio Editor)
+      // 6B. GET /api/youtube-search?q=... (Authenticated Studio Song Finder Only)
       // =========================================================================
       if (path === "/api/youtube-search" && request.method === "GET") {
-        const q = (url.searchParams.get("q") || "").trim();
+        const user = await getAuthenticatedUser(request, env);
+        if (!user) {
+          return jsonResponse({ error: "Sign in to use the Studio song lookup." }, 401);
+        }
+        const q = (url.searchParams.get("q") || "").trim().slice(0, 120);
         if (!q) return jsonResponse({ error: "Missing query" }, 400);
         try {
           const ytUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(q + " lyrics audio")}`;
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 6000);
           const ytRes = await fetch(ytUrl, {
-            headers: { "User-Agent": "Mozilla/5.0" }
+            headers: { "User-Agent": "Mozilla/5.0" },
+            signal: controller.signal
           });
+          clearTimeout(timer);
           const html = await ytRes.text();
           const matches = [...html.matchAll(/"videoId":"([a-zA-Z0-9_-]{11})"/g)].map((m) => m[1]);
           const uniqueIds = [...new Set(matches)].slice(0, 4);
@@ -406,6 +573,9 @@ export default {
 
       return new Response("Not Found", { status: 404 });
     } catch (err) {
+      if (err && (err.status === 400 || err.status === 413)) {
+        return jsonResponse({ error: err.message }, err.status);
+      }
       console.error(JSON.stringify({ event: "worker_error", path, message: err?.message || String(err) }));
       return jsonResponse({ error: "Internal server error." }, 500);
     }

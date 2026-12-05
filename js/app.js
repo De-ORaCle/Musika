@@ -186,24 +186,32 @@ class MusikaApp {
     }
   }
 
-  async _initMultiTenantSession() {
-    // 1. Validate stored session token if present
+  _authHeaders(extra = {}) {
+    const headers = { ...extra };
+    // Legacy transition fallback if an older Bearer token still sits in localStorage
     if (this.authToken) {
-      try {
-        const res = await fetch("/api/auth/me", {
-          headers: { Authorization: `Bearer ${this.authToken}` }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.user) {
-            this.currentUser = data.user;
-            this.mySavedReview = data.review || null;
-          } else {
-            this._clearAuth();
-          }
-        }
-      } catch (e) {}
+      headers.Authorization = `Bearer ${this.authToken}`;
     }
+    return headers;
+  }
+
+  async _initMultiTenantSession() {
+    // 1. Always validate HttpOnly cookie session (or legacy Bearer fallback)
+    try {
+      const res = await fetch("/api/auth/me", {
+        credentials: "same-origin",
+        headers: this._authHeaders()
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.user) {
+          this.currentUser = data.user;
+          this.mySavedReview = data.review || null;
+        } else {
+          this._clearAuth();
+        }
+      }
+    } catch (e) {}
 
     // 2. If URL has ?u=<username>, load that user's review from Cloudflare D1 / API
     if (this.viewingUsername) {
@@ -258,15 +266,13 @@ class MusikaApp {
   }
 
   async _saveConfig() {
-    if (!this.isOwnerEditing || !this.authToken) return;
+    if (!this.isOwnerEditing || !this.currentUser) return;
     try {
       localStorage.setItem(`${STORAGE_KEY}_${this.currentUser.username}`, JSON.stringify(this.config));
       await fetch("/api/reviews", {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${this.authToken}`
-        },
+        credentials: "same-origin",
+        headers: this._authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ review: this.config })
       });
     } catch (e) {}
@@ -492,10 +498,10 @@ class MusikaApp {
           class="track-dot-btn ${idx === this.currentIndex ? "active" : ""}"
           data-goto="${idx}"
           type="button"
-          title="${sec.number}. ${sec.title} (${sec.track.title} — ${sec.track.artist})"
+          title="${this._esc(sec.number)}. ${this._esc(sec.title)} (${this._esc(sec.track?.title)} — ${this._esc(sec.track?.artist)})"
         >
-          <span>${sec.number}</span>
-          <span class="dot-title">${sec.title}</span>
+          <span>${this._esc(sec.number)}</span>
+          <span class="dot-title">${this._esc(sec.title)}</span>
         </button>
       `
       )
@@ -503,9 +509,13 @@ class MusikaApp {
   }
 
   _renderFloatingProps(props) {
+    const allowedKinds = new Set(["stamp", "ticket", "doodle-star", "doodle-wave", "tape-counter"]);
     return props
       .map((p, i) => {
-        const kind = p.kind || "stamp";
+        const kind = allowedKinds.has(p.kind) ? p.kind : "stamp";
+        const x = this._safeNum(p.x, 0, 96, 8);
+        const y = this._safeNum(p.y, 0, 94, 18);
+        const rot = this._safeNum(p.rot, -45, 45, 0);
         let svgGraphic = "";
         if (kind === "doodle-star") {
           svgGraphic = `<svg class="prop-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"/></svg>`;
@@ -522,11 +532,11 @@ class MusikaApp {
         return `
         <div
           class="floating-prop floating-prop--${kind}"
-          style="left:${p.x}%; top:${p.y}%; transform:rotate(${p.rot || 0}deg); animation-delay:${i * 0.7}s;"
+          style="left:${x}%; top:${y}%; transform:rotate(${rot}deg); animation-delay:${i * 0.7}s;"
           title="Click to spin"
         >
           ${svgGraphic}
-          <span class="prop-label">${p.label || ""}</span>
+          <span class="prop-label">${this._esc(p.label || "")}</span>
         </div>
       `;
       })
@@ -538,16 +548,16 @@ class MusikaApp {
       <div class="section-header-bar">
         <div>
           <div class="section-eyebrow">
-            <span>${sec.category || `Track ${sec.number}`}</span>
+            <span>${this._esc(sec.category || `Track ${sec.number}`)}</span>
           </div>
-          <h1 class="section-title">${sec.title}</h1>
-          <p class="section-subtitle">${sec.subtitle}</p>
+          <h1 class="section-title">${this._esc(sec.title)}</h1>
+          <p class="section-subtitle">${this._esc(sec.subtitle)}</p>
         </div>
         <button class="section-soundtrack-pill js-open-disc-popover" type="button" title="Click to inspect section soundtrack">
           <span class="micro-eq-bars" aria-hidden="true">
             <span></span><span></span><span></span><span></span>
           </span>
-          <span>${sec.track.title} — <strong>${sec.track.artist}</strong></span>
+          <span>${this._esc(sec.track?.title)} — <strong>${this._esc(sec.track?.artist)}</strong></span>
         </button>
       </div>
     `;
@@ -594,19 +604,19 @@ class MusikaApp {
       <div class="intro-grid">
         <div class="intro-hero-copy">
           <div class="intro-catalog-line">
-            <span class="intro-catalog-tag">${c.badge || c.greetingPill || "ANNUAL PRESSING • CAT. NO. MSK-26"}</span>
+            <span class="intro-catalog-tag">${this._esc(c.badge || c.greetingPill || "ANNUAL PRESSING • CAT. NO. MSK-26")}</span>
           </div>
           <h1 class="intro-display-title">
-            <em>${headlineItalic}</em><br />
-            ${headlineBold}
+            <em>${this._esc(headlineItalic)}</em><br />
+            ${this._esc(headlineBold)}
           </h1>
-          <p class="intro-lead">${c.bioParagraph || ""}</p>
+          <p class="intro-lead">${this._esc(c.bioParagraph || "")}</p>
 
           <div class="intro-cta-row">
             <button class="btn-drop-needle" id="hero-drop-needle-btn" type="button">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>
               <span>Drop the Needle</span>
-              <small style="opacity:0.85;font-weight:500;">(“${sec.track.title}”)</small>
+              <small style="opacity:0.85;font-weight:500;">(“${this._esc(sec.track?.title)}”)</small>
             </button>
             <button class="btn-explore-chapters" id="hero-start-journey-btn" type="button">
               <span>Turn to Track 02</span>
@@ -615,7 +625,7 @@ class MusikaApp {
           </div>
 
           <div class="intro-liner-strip">
-            ${linerItems.map((item) => `<span class="liner-strip-item">${item}</span>`).join('<span class="liner-strip-sep">•</span>')}
+            ${linerItems.map((item) => `<span class="liner-strip-item">${this._esc(item)}</span>`).join('<span class="liner-strip-sep">•</span>')}
           </div>
         </div>
 
@@ -630,12 +640,12 @@ class MusikaApp {
               <div class="lp-sleeve-art-frame">
                 <img class="lp-sleeve-cover-img" id="hero-sleeve-cover" src="" alt="" hidden />
                 <div class="lp-sleeve-art-placeholder">
-                  <span>${this.config.meta?.year || "2026"}</span>
+                  <span>${this._esc(this.config.meta?.year || "2026")}</span>
                 </div>
               </div>
               <div class="lp-sleeve-title-block">
-                <h2 class="callout-song">“${sec.track.title}”</h2>
-                <div class="callout-artist">${sec.track.artist}</div>
+                <h2 class="callout-song">“${this._esc(sec.track?.title)}”</h2>
+                <div class="callout-artist">${this._esc(sec.track?.artist)}</div>
               </div>
             </div>
 
@@ -649,10 +659,10 @@ class MusikaApp {
           </div>
 
           <div class="lp-liner-caption">
-            <p>“${sec.track.story}”</p>
+            <p>“${this._esc(sec.track?.story)}”</p>
             <div class="lp-liner-meta-row">
               ${(c.vibeStickers || [])
-                .map((s) => `<span class="lp-meta-tag">${s}</span>`)
+                .map((s) => `<span class="lp-meta-tag">${this._esc(s)}</span>`)
                 .join("")}
             </div>
           </div>
@@ -703,7 +713,7 @@ class MusikaApp {
     return `
       <div class="goals-toolbar">
         <p class="goals-pull-quote">
-          “${sec.content.pullQuote || "Promises kept, habits built, and detours worth taking."}”
+          “${this._esc(sec.content.pullQuote || "Promises kept, habits built, and detours worth taking.")}”
         </p>
 
         <div class="goals-filter-pills">
@@ -724,21 +734,22 @@ class MusikaApp {
 
       <div class="goals-ledger-grid">
         ${pageItems
-          .map(
-            (g, i) => `
+          .map((g, i) => {
+            const safeStatus = ["crushed", "progress", "pivot"].includes(g.status) ? g.status : "crushed";
+            return `
           <article class="goal-ledger-card">
             <div class="goal-ledger-top">
               <div class="goal-ledger-index-group">
-                <span class="goal-ledger-num">${g.index || String(startIdx + i + 1).padStart(2, "0")}</span>
-                <span class="goal-ledger-cat">${g.category} • ${g.month}</span>
+                <span class="goal-ledger-num">${this._esc(g.index || String(startIdx + i + 1).padStart(2, "0"))}</span>
+                <span class="goal-ledger-cat">${this._esc(g.category)} • ${this._esc(g.month)}</span>
               </div>
-              <span class="goal-ink-stamp stamp-${g.status}">${g.statusLabel}</span>
+              <span class="goal-ink-stamp stamp-${safeStatus}">${this._esc(g.statusLabel)}</span>
             </div>
-            <h3 class="goal-ledger-title">${g.title}</h3>
-            <p class="goal-ledger-note">${g.note}</p>
+            <h3 class="goal-ledger-title">${this._esc(g.title)}</h3>
+            <p class="goal-ledger-note">${this._esc(g.note)}</p>
           </article>
-        `
-          )
+        `;
+          })
           .join("")}
       </div>
 
@@ -904,17 +915,17 @@ class MusikaApp {
                         </div>
                       </div>
 
-                      <div class="foil-artist-name">${card.name}</div>
+                      <div class="foil-artist-name">${this._esc(card.name)}</div>
 
                       <div class="foil-divider"></div>
                       <div class="foil-stats-footer">
                         <div class="foil-stat-cell">
                           <span class="foil-stat-k">TOP FAN %</span>
-                          <strong class="foil-stat-v">${card.topFanPct || "0.5%"}</strong>
+                          <strong class="foil-stat-v">${this._esc(card.topFanPct || "0.5%")}</strong>
                         </div>
                         <div class="foil-stat-cell">
                           <span class="foil-stat-k">TIME LISTENED</span>
-                          <strong class="foil-stat-v">${card.minutes || "2,400 min"}</strong>
+                          <strong class="foil-stat-v">${this._esc(card.minutes || "2,400 min")}</strong>
                         </div>
                       </div>
                     </div>
@@ -922,42 +933,42 @@ class MusikaApp {
                     <div class="foil-card-spine">
                       <div class="foil-spine-brand">
                         <span class="foil-spine-dot"></span>
-                        <span>${year} MUSIKA</span>
+                        <span>${this._esc(year)} MUSIKA</span>
                       </div>
-                      <span class="foil-spine-rank">${card.rankLabel || `#${card.rank} ARTIST`}</span>
-                      <span class="foil-spine-serial">${card.serial || "802"}</span>
+                      <span class="foil-spine-rank">${this._esc(card.rankLabel || `#${card.rank} ARTIST`)}</span>
+                      <span class="foil-spine-serial">${this._esc(card.serial || "802")}</span>
                     </div>
                   </div>
 
                   <!-- BACK FACE (LINER NOTES & AUDIO CUE) -->
                   <div class="foil-card-face foil-card-back">
                     <div class="foil-back-top">
-                      <span class="foil-back-eyebrow">${card.rankLabel || `TOP ARTIST #${card.rank}`}</span>
-                      <span class="foil-back-serial">CAT. #${card.serial || "802"}</span>
+                      <span class="foil-back-eyebrow">${this._esc(card.rankLabel || `TOP ARTIST #${card.rank}`)}</span>
+                      <span class="foil-back-serial">CAT. #${this._esc(card.serial || "802")}</span>
                     </div>
-                    <h3 class="foil-back-artist">${card.name}</h3>
-                    <p class="foil-back-note">“${card.note || "Defined the soundtrack of this year."}”</p>
+                    <h3 class="foil-back-artist">${this._esc(card.name)}</h3>
+                    <p class="foil-back-note">“${this._esc(card.note || "Defined the soundtrack of this year.")}”</p>
                     <div class="foil-back-meta">
                       <div>
                         <span>SIGNATURE TRACK</span>
-                        <strong>${card.topSong || "Heavy Rotation"}</strong>
+                        <strong>${this._esc(card.topSong || "Heavy Rotation")}</strong>
                       </div>
                       <div>
                         <span>LISTENING SHARE</span>
-                        <strong>Top ${card.topFanPct || "0.5%"} • ${card.minutes || "2,400 min"}</strong>
+                        <strong>Top ${this._esc(card.topFanPct || "0.5%")} • ${this._esc(card.minutes || "2,400 min")}</strong>
                       </div>
                     </div>
                     <button
                       class="foil-back-spin-btn"
                       data-foil-spin="true"
-                      data-preview-query="${this._escapeAttr(card.searchQuery || "")}"
-                      data-preview-yt="${this._escapeAttr(card.youtubeId || "")}"
-                      data-preview-start="${card.startSec || 45}"
-                      data-preview-title="${this._escapeAttr(card.topSong || card.name)}"
-                      data-preview-artist="${this._escapeAttr(card.name)}"
+                      data-preview-query="${this._esc(card.searchQuery || "")}"
+                      data-preview-yt="${this._esc(card.youtubeId || "")}"
+                      data-preview-start="${this._safeNum(card.startSec, 0, 600, 45)}"
+                      data-preview-title="${this._esc(card.topSong || card.name)}"
+                      data-preview-artist="${this._esc(card.name)}"
                       type="button"
                     >
-                      ▶ Spin “${card.topSong || card.name}”
+                      ▶ Spin “${this._esc(card.topSong || card.name)}”
                     </button>
                   </div>
                 </div>
@@ -967,18 +978,18 @@ class MusikaApp {
           </div>
 
           <div class="foil-deck-info-col">
-            <div class="foil-rank-eyebrow">COLLECTIBLE FOIL DECK • #${card.rank} OF 0${artistCards.length}</div>
-            <h2 class="foil-side-headline">${card.name}</h2>
-            <p class="foil-side-copy">${card.note || `Spent ${card.minutes} spinning ${card.name} this year.`}</p>
+            <div class="foil-rank-eyebrow">COLLECTIBLE FOIL DECK • #${this._esc(card.rank)} OF 0${artistCards.length}</div>
+            <h2 class="foil-side-headline">${this._esc(card.name)}</h2>
+            <p class="foil-side-copy">${this._esc(card.note || `Spent ${card.minutes} spinning ${card.name} this year.`)}</p>
 
             <div class="foil-deck-selector-list">
               ${artistCards
                 .map(
                   (a, idx) => `
                 <button class="foil-roster-row ${idx === this.activeArtistCardIndex ? "active" : ""}" data-artist-card-idx="${idx}" type="button">
-                  <span class="foil-roster-num">#${a.rank}</span>
-                  <span class="foil-roster-name">${a.name}</span>
-                  <span class="foil-roster-pct">Top ${a.topFanPct || "1%"}</span>
+                  <span class="foil-roster-num">#${this._esc(a.rank)}</span>
+                  <span class="foil-roster-name">${this._esc(a.name)}</span>
+                  <span class="foil-roster-pct">Top ${this._esc(a.topFanPct || "1%")}</span>
                 </button>
               `
                 )
@@ -1002,12 +1013,12 @@ class MusikaApp {
         <div class="sound-dna-grid">
           <div class="dna-hero-age-card">
             <span class="dna-eyebrow">MY LISTENING AGE</span>
-            <div class="dna-big-age">${soundDna.listeningAge || "64"}</div>
-            <p class="dna-sub-note">${soundDna.listeningAgeNote || ""}</p>
+            <div class="dna-big-age">${this._esc(soundDna.listeningAge || "64")}</div>
+            <p class="dna-sub-note">${this._esc(soundDna.listeningAgeNote || "")}</p>
             <div class="dna-first-song-strip">
-              <span class="dna-eyebrow">FIRST SONG OF ${year}</span>
-              <strong>${soundDna.firstSongTitle || "Youth"} <em>— ${soundDna.firstSongArtist || "Glass Animals"}</em></strong>
-              <small>${soundDna.firstSongTime || "On 1 January"}</small>
+              <span class="dna-eyebrow">FIRST SONG OF ${this._esc(year)}</span>
+              <strong>${this._esc(soundDna.firstSongTitle || "Youth")} <em>— ${this._esc(soundDna.firstSongArtist || "Glass Animals")}</em></strong>
+              <small>${this._esc(soundDna.firstSongTime || "On 1 January")}</small>
             </div>
           </div>
 
@@ -1022,15 +1033,15 @@ class MusikaApp {
               </div>
               <div>
                 <span class="dna-eyebrow">MY SOUND STATUS</span>
-                <h3 class="dna-card-title">${soundDna.soundStatus || "Open Relationship"}</h3>
-                <p class="dna-sub-note">${soundDna.soundStatusNote || ""}</p>
+                <h3 class="dna-card-title">${this._esc(soundDna.soundStatus || "Open Relationship")}</h3>
+                <p class="dna-sub-note">${this._esc(soundDna.soundStatusNote || "")}</p>
               </div>
             </div>
 
             <div class="dna-place-card">
               <span class="dna-eyebrow">MY LISTENING PLACE</span>
-              <h3 class="dna-card-title">${soundDna.listeningPlace || "A coastal train at dusk"}</h3>
-              <p class="dna-sub-note">${soundDna.listeningPlaceNote || ""}</p>
+              <h3 class="dna-card-title">${this._esc(soundDna.listeningPlace || "A coastal train at dusk")}</h3>
+              <p class="dna-sub-note">${this._esc(soundDna.listeningPlaceNote || "")}</p>
             </div>
           </div>
 
@@ -1046,7 +1057,7 @@ class MusikaApp {
                   (genre, idx) => `
                 <div class="dna-genre-row">
                   <span class="dna-genre-rank">${idx + 1}</span>
-                  <strong class="dna-genre-name">${genre}</strong>
+                  <strong class="dna-genre-name">${this._esc(genre)}</strong>
                 </div>
               `
                 )
@@ -1063,7 +1074,7 @@ class MusikaApp {
       <div class="music-stage-layout">
         <div class="music-poster-column">
           <div class="music-poster-header">
-            <span>LISTENING LOG • ${year}</span>
+            <span>LISTENING LOG • ${this._esc(year)}</span>
             <svg width="64" height="14" viewBox="0 0 64 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h8l3-5 4 10 4-8 3 6 4-3h36"/></svg>
           </div>
           <div class="music-poster-stats">
@@ -1071,9 +1082,9 @@ class MusikaApp {
               .map(
                 (st) => `
               <div class="music-poster-row">
-                <div class="music-stat-label">${st.label}</div>
-                <div class="music-stat-value">${st.value}</div>
-                <div class="music-stat-sub">${st.sub}</div>
+                <div class="music-stat-label">${this._esc(st.label)}</div>
+                <div class="music-stat-value">${this._esc(st.value)}</div>
+                <div class="music-stat-sub">${this._esc(st.sub)}</div>
               </div>
             `
               )
@@ -1090,25 +1101,26 @@ class MusikaApp {
           <div class="crate-track-list">
             ${topTracks
               .map((t, i) => {
-                const cachedArt = this.artworkUrlCache.get(t.searchQuery) || "";
+                const cachedArt = this._safeUrl(this.artworkUrlCache.get(t.searchQuery) || "");
+                const safeTint = this._safeCssColor(t.color, "var(--sec-accent)");
                 return `
-              <div class="crate-track-row" data-preview-query="${this._escapeAttr(t.searchQuery || "")}" data-preview-yt="${this._escapeAttr(t.youtubeId || "")}" data-preview-start="${t.startSec || 45}" data-preview-title="${this._escapeAttr(t.title)}" data-preview-artist="${this._escapeAttr(t.artist)}">
-                <span class="crate-rank">${t.rank || `0${i + 1}`}</span>
-                <div class="crate-thumb-box" style="--track-tint:${t.color || "var(--sec-accent)"};">
+              <div class="crate-track-row" data-preview-query="${this._esc(t.searchQuery || "")}" data-preview-yt="${this._esc(t.youtubeId || "")}" data-preview-start="${this._safeNum(t.startSec, 0, 600, 45)}" data-preview-title="${this._esc(t.title)}" data-preview-artist="${this._esc(t.artist)}">
+                <span class="crate-rank">${this._esc(t.rank || `0${i + 1}`)}</span>
+                <div class="crate-thumb-box" style="--track-tint:${safeTint};">
                   <img
                     class="crate-thumb-img"
-                    data-art-query="${this._escapeAttr(t.searchQuery || "")}"
-                    src="${this._escapeAttr(cachedArt)}"
-                    alt="${this._escapeAttr(t.title)}"
+                    data-art-query="${this._esc(t.searchQuery || "")}"
+                    src="${this._esc(cachedArt)}"
+                    alt="${this._esc(t.title)}"
                     ${cachedArt ? "" : "hidden"}
                   />
                   <span class="art-fallback-glyph crate-thumb-glyph" ${cachedArt ? "hidden" : ""}>♪</span>
                 </div>
                 <div class="crate-song-info">
-                  <strong>${t.title}</strong>
-                  <span>${t.artist}${t.storyNote ? `<em> · ${t.storyNote}</em>` : ""}</span>
+                  <strong>${this._esc(t.title)}</strong>
+                  <span>${this._esc(t.artist)}${t.storyNote ? `<em> · ${this._esc(t.storyNote)}</em>` : ""}</span>
                 </div>
-                <span class="crate-plays-mono">${t.plays}</span>
+                <span class="crate-plays-mono">${this._esc(t.plays)}</span>
                 <span class="crate-play-pill">▶ Cue</span>
               </div>
             `;
@@ -1121,7 +1133,7 @@ class MusikaApp {
             ${topArtists
               .map(
                 (a, idx) =>
-                  `<button class="artist-text-item artist-ribbon-btn" data-jump-artist="${idx}" type="button" title="Inspect ${this._escapeAttr(a)} Foil Card">${a}</button>`
+                  `<button class="artist-text-item artist-ribbon-btn" data-jump-artist="${idx}" type="button" title="Inspect ${this._esc(a)} Foil Card">${this._esc(a)}</button>`
               )
               .join('<span class="artist-sep">/</span>')}
           </div>
@@ -1153,11 +1165,11 @@ class MusikaApp {
           .map(
             (t) => `
           <button
-            class="learning-tab-btn ${t.id === currentTab.id ? "active" : ""}"
-            data-learning-tab="${t.id}"
+            class="learning-tab-btn ${t.id === currentTab?.id ? "active" : ""}"
+            data-learning-tab="${this._esc(t.id)}"
             type="button"
           >
-            ${t.label}
+            ${this._esc(t.label)}
           </button>
         `
           )
@@ -1172,10 +1184,10 @@ class MusikaApp {
             <div class="slip-dog-ear" aria-hidden="true"></div>
             <div class="slip-meta-line">
               <span class="slip-num">No. ${String(startIdx + idx + 1).padStart(2, "0")}</span>
-              <span class="slip-author-tag">${item.badge}</span>
+              <span class="slip-author-tag">${this._esc(item.badge)}</span>
             </div>
-            <h3 class="slip-title">${item.title}</h3>
-            <p class="slip-note">${item.note || item.takeaway}</p>
+            <h3 class="slip-title">${this._esc(item.title)}</h3>
+            <p class="slip-note">${this._esc(item.note || item.takeaway)}</p>
           </article>
         `
           )
@@ -1191,7 +1203,7 @@ class MusikaApp {
      -------------------------------------------------------------------------- */
   _renderProjectsSection(sec) {
     const projects = sec.content.projects || [];
-    const activeProj = projects[this.activeProjectIndex] || projects[0];
+    const activeProj = projects[this.activeProjectIndex] || projects[0] || {};
 
     return `
       <div class="projects-showcase-stage">
@@ -1205,10 +1217,10 @@ class MusikaApp {
               data-project-idx="${idx}"
               type="button"
             >
-              <span class="project-tab-num">${p.number}</span>
+              <span class="project-tab-num">${this._esc(p.number)}</span>
               <div class="project-tab-info">
-                <strong>${p.title}</strong>
-                <span>${p.role}</span>
+                <strong>${this._esc(p.title)}</strong>
+                <span>${this._esc(p.role)}</span>
               </div>
               <span class="project-row-arrow">→</span>
             </button>
@@ -1220,12 +1232,12 @@ class MusikaApp {
         <div class="project-gatefold-panel">
           <div>
             <div class="gatefold-header-line">
-              <span class="gatefold-catalog-num">CATALOG NO. ${activeProj.number}</span>
-              <span class="gatefold-status-stamp">${activeProj.status} • ${activeProj.impact}</span>
+              <span class="gatefold-catalog-num">CATALOG NO. ${this._esc(activeProj.number)}</span>
+              <span class="gatefold-status-stamp">${this._esc(activeProj.status)} • ${this._esc(activeProj.impact)}</span>
             </div>
 
-            <h2 class="spotlight-title">${activeProj.title}</h2>
-            <p class="spotlight-desc">${activeProj.description}</p>
+            <h2 class="spotlight-title">${this._esc(activeProj.title)}</h2>
+            <p class="spotlight-desc">${this._esc(activeProj.description)}</p>
 
             <div class="gatefold-notes-ledger">
               ${(activeProj.metrics || [])
@@ -1233,7 +1245,7 @@ class MusikaApp {
                   (m, i) => `
                 <div class="gatefold-note-col">
                   <span class="note-col-idx">0${i + 1}</span>
-                  <strong>${m}</strong>
+                  <strong>${this._esc(m)}</strong>
                 </div>
               `
                 )
@@ -1244,11 +1256,11 @@ class MusikaApp {
           <div class="spotlight-footer">
             <div class="spotlight-tags">
               ${(activeProj.tags || [])
-                .map((tag) => `<span class="spotlight-tag">${tag}</span>`)
+                .map((tag) => `<span class="spotlight-tag">${this._esc(tag)}</span>`)
                 .join("")}
             </div>
             <span class="gatefold-link-label">
-              ${activeProj.linkLabel}
+              ${this._esc(activeProj.linkLabel)}
             </span>
           </div>
         </div>
@@ -1260,7 +1272,7 @@ class MusikaApp {
      06. YEAR IN IMPACT SECTION (EDITORIAL STAT RIBBON & SAVED POSTCARDS)
      -------------------------------------------------------------------------- */
   _renderImpactSection(sec) {
-    const c = sec.content;
+    const c = sec.content || {};
     return `
       <div class="impact-editorial-ribbon">
         ${(c.metrics || [])
@@ -1268,10 +1280,10 @@ class MusikaApp {
             (m) => `
           <div class="impact-ribbon-col">
             <div class="impact-ribbon-top">
-              <span class="impact-big-num">${m.number}</span>
-              <span class="impact-unit">${m.unit}</span>
+              <span class="impact-big-num">${this._esc(m.number)}</span>
+              <span class="impact-unit">${this._esc(m.unit)}</span>
             </div>
-            <p class="impact-label">${m.label}</p>
+            <p class="impact-label">${this._esc(m.label)}</p>
           </div>
         `
           )
@@ -1285,12 +1297,12 @@ class MusikaApp {
           <article class="impact-postcard">
             <div class="postcard-top-bar">
               <span class="postcard-quote-mark">“</span>
-              <span class="postcard-postmark">${kw.postmark || "2026"}</span>
+              <span class="postcard-postmark">${this._esc(kw.postmark || "2026")}</span>
             </div>
-            <p class="impact-quote-text">${kw.quote.replace(/^[“"]|[”"]$/g, "")}</p>
+            <p class="impact-quote-text">${this._esc(String(kw.quote || "").replace(/^[“"]|[”"]$/g, ""))}</p>
             <div class="impact-quote-author">
-              <strong>— ${kw.author}</strong>
-              <span>${kw.context}</span>
+              <strong>— ${this._esc(kw.author)}</strong>
+              <span>${this._esc(kw.context)}</span>
             </div>
           </article>
         `
@@ -1309,18 +1321,22 @@ class MusikaApp {
     const lane1 = notes.slice(0, mid);
     const lane2 = notes.slice(mid);
 
-    const renderNoteCard = (n) => `
+    const renderNoteCard = (n) => {
+      const safeBg = this._safeCssColor(n.color, "#FFF185");
+      const safeRot = this._safeNum(n.rotation, -12, 12, -2);
+      return `
       <article
         class="fun-note-card"
-        style="--note-bg:${n.color || "#FFF185"}; --note-rot:${n.rotation || -2}deg;"
+        style="--note-bg:${safeBg}; --note-rot:${safeRot}deg;"
       >
         <div class="fun-note-top">
-          <span>${n.date}</span>
-          <span class="fun-note-tag">${n.tag}</span>
+          <span>${this._esc(n.date)}</span>
+          <span class="fun-note-tag">${this._esc(n.tag)}</span>
         </div>
-        <p class="fun-note-body">${n.note}</p>
+        <p class="fun-note-body">${this._esc(n.note)}</p>
       </article>
     `;
+    };
 
     const lane1Html = [...lane1, ...lane1].map(renderNoteCard).join("");
     const lane2Html = [...lane2, ...lane2].map(renderNoteCard).join("");
@@ -1363,13 +1379,15 @@ class MusikaApp {
     if (this.activePictureIndex >= photos.length) {
       this.activePictureIndex = 0;
     }
-    const activePhoto = photos[this.activePictureIndex] || photos[0];
+    const activePhoto = photos[this.activePictureIndex] || photos[0] || {};
+    const activePhotoUrl = this._safeUrl(activePhoto.imageUrl);
+    const activePhotoRot = this._safeNum(activePhoto.rotation, -10, 10, -1.2);
     const sprockets = new Array(12).fill("<span></span>").join("");
 
     return `
       <div class="pictures-toolbar">
         <span class="film-roll-badge">
-          ${sec.content.filmRollName || "Contact Sheet • 2026"}  —  Print 0${this.activePictureIndex + 1} of 0${photos.length}
+          ${this._esc(sec.content.filmRollName || "Contact Sheet • 2026")}  —  Print 0${this.activePictureIndex + 1} of 0${photos.length}
         </span>
         <div class="fun-action-group">
           <button class="btn-pill" id="prev-pic-frame-btn" type="button" title="Previous Print">← Prev</button>
@@ -1388,19 +1406,19 @@ class MusikaApp {
         <div class="polaroid-spotlight-wrap">
           <article
             class="polaroid-frame-card is-flashing"
-            style="--polaroid-rot:${activePhoto.rotation || -1.2}deg;"
+            style="--polaroid-rot:${activePhotoRot}deg;"
           >
             <div class="polaroid-photo-window">
-              <img src="${activePhoto.imageUrl}" alt="${activePhoto.title}" loading="lazy" />
-              <span class="polaroid-date-burn">${activePhoto.date}</span>
+              <img src="${this._esc(activePhotoUrl)}" alt="${this._esc(activePhoto.title)}" loading="lazy" />
+              <span class="polaroid-date-burn">${this._esc(activePhoto.date)}</span>
             </div>
 
             <div class="polaroid-caption-area">
               <div class="polaroid-caption-header">
-                <h2 class="polaroid-title">${activePhoto.title}</h2>
-                <span class="polaroid-location">${activePhoto.location} — ${activePhoto.date}</span>
+                <h2 class="polaroid-title">${this._esc(activePhoto.title)}</h2>
+                <span class="polaroid-location">${this._esc(activePhoto.location)} — ${this._esc(activePhoto.date)}</span>
               </div>
-              <p class="polaroid-story">${activePhoto.caption}</p>
+              <p class="polaroid-story">${this._esc(activePhoto.caption)}</p>
             </div>
           </article>
         </div>
@@ -1415,11 +1433,11 @@ class MusikaApp {
               <div
                 class="contact-thumb-card ${idx === this.activePictureIndex ? "active" : ""}"
                 data-pic-idx="${idx}"
-                title="${p.title} (${p.date})"
+                title="${this._esc(p.title)} (${this._esc(p.date)})"
               >
-                <img src="${p.imageUrl}" alt="${p.title}" loading="lazy" />
-                <span class="thumb-frame-num">${p.frame || `0${idx + 1}`}</span>
-                <div class="thumb-title-overlay">${p.title}</div>
+                <img src="${this._esc(this._safeUrl(p.imageUrl))}" alt="${this._esc(p.title)}" loading="lazy" />
+                <span class="thumb-frame-num">${this._esc(p.frame || `0${idx + 1}`)}</span>
+                <div class="thumb-title-overlay">${this._esc(p.title)}</div>
               </div>
             `
               )
@@ -1436,17 +1454,17 @@ class MusikaApp {
      09. YEAR IN SUMMARY SECTION (CLOSING LETTER & LP BACK-COVER SLEEVE)
      -------------------------------------------------------------------------- */
   _renderSummarySection(sec) {
-    const c = sec.content;
+    const c = sec.content || {};
     const mid = Math.ceil(this.config.sections.length / 2);
     const sideA = this.config.sections.slice(0, mid);
     const sideB = this.config.sections.slice(mid);
 
     const renderSleeveTrack = (s, idx, sidePrefix, sideIndex) => `
-      <div class="sleeve-track-row" data-goto="${idx}" title="Jump to ${s.title}">
+      <div class="sleeve-track-row" data-goto="${idx}" title="Jump to ${this._esc(s.title)}">
         <span class="sleeve-track-code">${sidePrefix}${sideIndex + 1}</span>
-        <span class="sleeve-track-chapter">${s.title}</span>
+        <span class="sleeve-track-chapter">${this._esc(s.title)}</span>
         <span class="sleeve-track-dots"></span>
-        <span class="sleeve-track-song">${s.track.title} <em>(${s.track.artist})</em></span>
+        <span class="sleeve-track-song">${this._esc(s.track?.title)} <em>(${this._esc(s.track?.artist)})</em></span>
         <span class="sleeve-track-time">1:00</span>
       </div>
     `;
@@ -1461,18 +1479,18 @@ class MusikaApp {
         </button>
       </div>
 
-      <div class="summary-grid" data-mobile-tab="${this.activeSummaryMobileTab}">
+      <div class="summary-grid" data-mobile-tab="${this._esc(this.activeSummaryMobileTab)}">
         <div class="summary-closing-box">
           <div class="summary-letter-card">
-            <span class="summary-letter-eyebrow">LINER NOTES • ${this.config.meta?.ownerName || "2026"}</span>
-            <h2 class="summary-letter-headline">${c.headline || "That’s a Wrap on 2026."}</h2>
+            <span class="summary-letter-eyebrow">LINER NOTES • ${this._esc(this.config.meta?.ownerName || "2026")}</span>
+            <h2 class="summary-letter-headline">${this._esc(c.headline || "That’s a Wrap on 2026.")}</h2>
             <p class="summary-letter-body">
-              ${c.closingNote}
+              ${this._esc(c.closingNote)}
             </p>
 
             <div class="summary-word-block">
               <span class="word-block-label">ONE WORD FOR NEXT YEAR</span>
-              <div class="word-block-serif">“${c.nextYearWord}”</div>
+              <div class="word-block-serif">“${this._esc(c.nextYearWord)}”</div>
             </div>
           </div>
 
@@ -1501,7 +1519,7 @@ class MusikaApp {
         <div class="summary-backcover-card">
           <div class="backcover-header">
             <div>
-              <strong>${this.config.meta?.title || "MUSIKA ’26"} — FULL TRACKLIST</strong>
+              <strong>${this._esc(this.config.meta?.title || "MUSIKA ’26")} — FULL TRACKLIST</strong>
               <span class="backcover-sub">33⅓ RPM LONG PLAY • STEREO</span>
             </div>
             <span class="backcover-cat">CAT. MSK-26</span>
@@ -1536,12 +1554,12 @@ class MusikaApp {
                 (item, i) => `
               <article class="fun-note-card" style="--note-bg:${["#FFF07C", "#FFD6E8", "#C8F7DC", "#D4E9FF"][i % 4]}; --note-rot:${i % 2 === 0 ? -2 : 2}deg;">
                 <div class="fun-note-top">
-                  <span>${item.title || `NOTE #${i + 1}`}</span>
+                  <span>${this._esc(item.title || `NOTE #${i + 1}`)}</span>
                   <span class="fun-note-tag">📌 Custom</span>
                 </div>
-                <p class="fun-note-body">“${item.note}”</p>
+                <p class="fun-note-body">“${this._esc(item.note)}”</p>
                 <div class="fun-note-footer">
-                  <span>${sec.title.toUpperCase()}</span>
+                  <span>${this._esc(String(sec.title || "").toUpperCase())}</span>
                   <span>✦</span>
                 </div>
               </article>
@@ -1575,8 +1593,8 @@ class MusikaApp {
                 <span class="goal-icon-badge">✨</span>
                 <span class="goal-status-chip">${String(startIdx + idx + 1).padStart(2, "0")}</span>
               </div>
-              <h3 class="goal-card-title" style="margin-top:0.4rem;">${item.title}</h3>
-              <p class="goal-card-note" style="margin-top:0.3rem;">${item.note}</p>
+              <h3 class="goal-card-title" style="margin-top:0.4rem;">${this._esc(item.title)}</h3>
+              <p class="goal-card-note" style="margin-top:0.3rem;">${this._esc(item.note)}</p>
             </div>
             <div class="goal-progress-bar">
               <div class="goal-progress-fill" style="width:100%;"></div>
@@ -1665,15 +1683,15 @@ class MusikaApp {
   _applyTheme(theme) {
     if (!theme) return;
     const root = document.documentElement;
-    root.style.setProperty("--sec-bg", theme.bg);
-    root.style.setProperty("--sec-bg-gradient", theme.bgGradient);
-    root.style.setProperty("--sec-text", theme.text);
-    root.style.setProperty("--sec-muted", theme.muted);
-    root.style.setProperty("--sec-accent", theme.accent);
-    root.style.setProperty("--sec-accent-2", theme.accentSecondary);
-    root.style.setProperty("--sec-card-bg", theme.cardBg);
-    root.style.setProperty("--sec-border", theme.borderColor);
-    root.style.setProperty("--sec-vinyl", theme.vinylColor || theme.accent);
+    root.style.setProperty("--sec-bg", this._safeCssColor(theme.bg, "#12101B"));
+    root.style.setProperty("--sec-bg-gradient", this._safeCssGradient(theme.bgGradient, this._safeCssColor(theme.bg, "#12101B")));
+    root.style.setProperty("--sec-text", this._safeCssColor(theme.text, "#FAF8FF"));
+    root.style.setProperty("--sec-muted", this._safeCssColor(theme.muted, "#B2A6C7"));
+    root.style.setProperty("--sec-accent", this._safeCssColor(theme.accent, "#F5B014"));
+    root.style.setProperty("--sec-accent-2", this._safeCssColor(theme.accentSecondary, "#38BDF8"));
+    root.style.setProperty("--sec-card-bg", this._safeCssColor(theme.cardBg, "rgba(255, 255, 255, 0.06)"));
+    root.style.setProperty("--sec-border", this._safeCssColor(theme.borderColor, "rgba(255, 255, 255, 0.14)"));
+    root.style.setProperty("--sec-vinyl", this._safeCssColor(theme.vinylColor || theme.accent, "#F5B014"));
 
     // Detect dark vs light stage for Chromatic Aura intensity
     const hex = this._toHexColor(theme.bg, "#12101b").replace("#", "");
@@ -2462,10 +2480,10 @@ class MusikaApp {
         .map(
           (sec, idx) => `
           <button class="mobile-chapter-row ${idx === this.currentIndex ? "active" : ""}" data-mobile-goto="${idx}" type="button">
-            <span class="mobile-chapter-num">${sec.number}</span>
+            <span class="mobile-chapter-num">${this._esc(sec.number)}</span>
             <span class="mobile-chapter-meta">
-              <strong>${sec.title}</strong>
-              <small>♪ ${sec.track?.title || ""} — ${sec.track?.artist || ""}</small>
+              <strong>${this._esc(sec.title)}</strong>
+              <small>♪ ${this._esc(sec.track?.title || "")} — ${this._esc(sec.track?.artist || "")}</small>
             </span>
           </button>
         `
@@ -2819,6 +2837,7 @@ class MusikaApp {
         try {
           const res = await fetch("/api/auth/signup", {
             method: "POST",
+            credentials: "same-origin",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ displayName, username, email, password, year, bio })
           });
@@ -2847,6 +2866,7 @@ class MusikaApp {
         try {
           const res = await fetch("/api/auth/login", {
             method: "POST",
+            credentials: "same-origin",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ identifier, password })
           });
@@ -2867,12 +2887,11 @@ class MusikaApp {
     // Logout
     if (this.logoutBtn) {
       this.logoutBtn.addEventListener("click", async () => {
-        if (this.authToken) {
-          fetch("/api/auth/logout", {
-            method: "POST",
-            headers: { Authorization: `Bearer ${this.authToken}` }
-          }).catch(() => {});
-        }
+        fetch("/api/auth/logout", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: this._authHeaders()
+        }).catch(() => {});
         this._clearAuth();
         window.history.pushState({}, "", "/");
         this.viewingUsername = null;
@@ -2978,10 +2997,11 @@ class MusikaApp {
   }
 
   _onAuthSuccess(data) {
-    this.authToken = data.token;
+    // Session lives securely in HttpOnly cookie; purge any legacy localStorage token
+    this.authToken = "";
+    localStorage.removeItem(AUTH_TOKEN_KEY);
     this.currentUser = data.user;
     this.mySavedReview = data.review;
-    localStorage.setItem(AUTH_TOKEN_KEY, data.token);
 
     this.config = structuredClone(data.review);
     this.viewingUsername = data.user.username;
@@ -4686,7 +4706,10 @@ class MusikaApp {
         const itunesUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=music&entity=song&limit=1`;
         const [itunesRes, ytRes] = await Promise.all([
           fetch(itunesUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-          fetch(`/api/youtube-search?q=${encodeURIComponent(query)}`)
+          fetch(`/api/youtube-search?q=${encodeURIComponent(query)}`, {
+            credentials: "same-origin",
+            headers: this._authHeaders()
+          })
             .then((r) => (r.ok ? r.json() : null))
             .catch(() => null)
         ]);
@@ -5173,12 +5196,49 @@ class MusikaApp {
     }
   }
 
-  _escapeAttr(str) {
+  _esc(str) {
     return String(str ?? "")
       .replace(/&/g, "&amp;")
-      .replace(/"/g, "&quot;")
       .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  _escapeAttr(str) {
+    return this._esc(str);
+  }
+
+  _safeUrl(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return "";
+    if (/^https?:\/\//i.test(s)) return s;
+    if (s.startsWith("/") && !s.startsWith("//")) return s;
+    if (s.startsWith("./")) return s;
+    if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-zA-Z0-9+/=\s]+$/i.test(s)) return s;
+    return "";
+  }
+
+  _safeCssColor(raw, fallback = "#16141f") {
+    const s = String(raw || "").trim();
+    if (!s || /[;{}<>'"\\]|url\s*\(|expression\s*\(/i.test(s)) return fallback;
+    if (/^#[0-9a-fA-F]{3,8}$/.test(s)) return s;
+    if (/^(rgb|rgba|hsl|hsla)\([0-9.,%\s/]+\)$/i.test(s)) return s;
+    if (/^var\(--[a-zA-Z0-9-]+\)$/.test(s)) return s;
+    return fallback;
+  }
+
+  _safeCssGradient(raw, fallback = "#16141f") {
+    const s = String(raw || "").trim();
+    if (!s || /[;{}<>'"\\]|url\s*\(|expression\s*\(/i.test(s)) return fallback;
+    if (/^(radial|linear|conic)-gradient\([#a-zA-Z0-9.,%\s(),+-]+\)$/i.test(s)) return s;
+    return this._safeCssColor(s, fallback);
+  }
+
+  _safeNum(raw, min, max, fallback = 0) {
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
   }
 
   _toHexColor(raw, fallback = "#16141f") {

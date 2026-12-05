@@ -1,9 +1,10 @@
 # Dependencies
 node_modules/
 
-# Local development database cache & environment variables
+# Local development database cache, Wrangler bindings & environment variables
 .local-d1-store.json
 .wrangler/
+wrangler.jsonc
 .dev.vars
 .env
 .env.*
@@ -13,5 +14,6 @@ node_modules/
 Thumbs.db
 *.log
 
-# Local inspiration & reference assets
+# Local inspiration, reference assets & internal dev logs
 spotify wrapped/
+docs/SESSION_LOG.md

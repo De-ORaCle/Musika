@@ -8,9 +8,8 @@
 
 ## 📚 Project Documentation
 
-1. **[Project Brief, Goals & Audio Architecture](./docs/PROJECT_BRIEF.md)** — Vision, core pillars, audio engine strategy, and default 8-track lineup.
+1. **[Project Brief, Goals & Audio Architecture](./docs/PROJECT_BRIEF.md)** — Vision, core pillars, audio engine strategy, and default track lineup.
 2. **[Step-by-Step Section Guide](./docs/SECTION_BY_SECTION_GUIDE.md)** — Aesthetic direction, color palettes, floating props, and interactive choreography for every section.
-3. **[Development Session Log](./docs/SESSION_LOG.md)** — Chronological record of design decisions and implementation milestones.
 
 ---
 
@@ -57,10 +56,11 @@ npm run cf:dev
 
 ### 2. Deploying via GitHub → Cloudflare Pages (with D1)
 This repository is pre-configured for **Cloudflare Pages + Pages Functions + Cloudflare D1**:
-- **Pages Functions Router:** `functions/api/[[path]].js` automatically mounts all `/api/*` routes (`signup`, `login`, `logout`, `me`, `reviews/:username`, `youtube-search`) onto `src/worker.js`.
-- **Wrangler Config:** `wrangler.jsonc` binds `env.DB` to the production Cloudflare D1 database **`musika-db`** (`<YOUR_D1_DATABASE_ID>`).
+- **Pages Functions Router:** `functions/api/[[path]].js` mounts all `/api/*` routes (`signup`, `login`, `logout`, `me`, `reviews/:username`, `youtube-search`) onto `src/worker.js`.
+- **Edge Security Middleware:** `functions/_middleware.js` blocks public HTTP access to internal repository files (`/docs/*`, `/src/*`, `/migrations/*`, `/server.js`, `/wrangler.jsonc`, `/package.json`) and attaches security headers (`CSP`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`).
+- **Wrangler Config:** Copy `wrangler.example.jsonc` to `wrangler.jsonc` (gitignored), add your own D1 `database_id` for binding `DB`, and run `npm run d1:migrate:remote` to apply `migrations/0001_init.sql`.
 - **Build Settings on Cloudflare Pages:**
   - **Production branch:** `main`
   - **Build command:** *(leave empty — zero-build static + `functions/`)*
   - **Build output directory:** `.` (or `/`)
-  - **D1 Database Binding:** `DB` → `musika-db` (`<YOUR_D1_DATABASE_ID>`)
+  - **D1 Database Binding:** `DB` → your provisioned Cloudflare D1 database
