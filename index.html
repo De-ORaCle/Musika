@@ -14,11 +14,18 @@
     rel="stylesheet"
   />
 
-  <link rel="stylesheet" href="./css/styles.css?v=17" />
+  <link rel="stylesheet" href="./css/styles.css?v=24" />
 </head>
 <body>
-  <!-- Subtle Ambient Vinyl Grain Overlay -->
+  <!-- Subtle Analog Film / Vinyl Sleeve Grain Overlay -->
   <div class="grain-overlay" aria-hidden="true"></div>
+
+  <!-- Chromatic Iridescent Aura Wave Layer (Wrapped-inspired Ambient Ribbons) -->
+  <div class="chromatic-aura-backdrop" id="chromatic-aura-backdrop" aria-hidden="true">
+    <div class="aura-ribbon aura-ribbon-1"></div>
+    <div class="aura-ribbon aura-ribbon-2"></div>
+    <div class="aura-ribbon aura-ribbon-3"></div>
+  </div>
 
   <!-- Top Editorial Header Bar -->
   <header class="musika-topbar" id="musika-topbar">
@@ -67,8 +74,29 @@
           </svg>
         </span>
       </button>
+
+      <!-- Mobile-Only Compact Menu & Chapters Trigger -->
+      <button class="btn-icon-circle mobile-menu-trigger" id="mobile-menu-btn" type="button" title="Chapters & Account" aria-label="Open chapters and account menu" aria-expanded="false">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <line x1="4" y1="7" x2="20" y2="7"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="17" x2="20" y2="17"></line>
+        </svg>
+      </button>
     </div>
   </header>
+
+  <!-- Mobile-Only Clean Chapters & Account Sheet -->
+  <div class="mobile-sheet-backdrop" id="mobile-menu-sheet" aria-hidden="true">
+    <div class="mobile-sheet-card" role="dialog" aria-modal="true" aria-label="Chapters and Account">
+      <div class="mobile-sheet-header">
+        <span class="mobile-sheet-eyebrow">CHAPTERS & ACCOUNT</span>
+        <button class="popover-close-btn" id="close-mobile-sheet-btn" type="button" aria-label="Close Menu">✕</button>
+      </div>
+      <div class="mobile-sheet-actions" id="mobile-sheet-actions"></div>
+      <div class="mobile-sheet-chapters" id="mobile-sheet-chapters"></div>
+    </div>
+  </div>
 
   <!-- Main Forced-Scroll Full-Viewport Stage Container -->
   <main class="musika-stage" id="musika-stage" aria-live="polite"></main>
@@ -86,6 +114,14 @@
     <button class="stage-nav-btn stage-nav-btn-primary" id="next-section-btn" type="button" aria-label="Next Section" title="Next Section (↓)">
       <span class="nav-label">Next Track</span>
       <span class="nav-arrow">↓</span>
+    </button>
+    <button class="stage-nav-btn stage-share-card-btn" id="open-snapshot-btn" type="button" aria-label="Share Wrapped Snapshot Card" title="Generate a shareable 9:16 Wrapped poster card for this chapter (S)">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+        <polyline points="16 6 12 2 8 6"/>
+        <line x1="12" y1="2" x2="12" y2="15"/>
+      </svg>
+      <span class="nav-label">Share Card</span>
     </button>
   </div>
 
@@ -551,6 +587,72 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=17"></script>
+  <!-- Wrapped-Style Shareable Snapshot Poster Generator Modal -->
+  <div class="modal-backdrop" id="snapshot-modal" aria-hidden="true">
+    <div class="modal-card snapshot-modal-card" role="dialog" aria-modal="true" aria-labelledby="snapshot-modal-title">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">YEAR-IN-REVIEW SNAPSHOT • 9:16 STORY CARD</span>
+          <h2 class="modal-title" id="snapshot-modal-title">Share Your Year</h2>
+        </div>
+        <button class="popover-close-btn" id="close-snapshot-modal-btn" type="button" aria-label="Close Snapshot Studio">✕</button>
+      </div>
+
+      <div class="snapshot-studio-grid">
+        <div class="snapshot-preview-stage">
+          <canvas id="snapshot-poster-canvas" width="1080" height="1920" aria-label="Shareable poster preview"></canvas>
+        </div>
+
+        <div class="snapshot-controls-pane">
+          <div class="snapshot-control-block">
+            <span class="snapshot-control-label">CARD FORMAT</span>
+            <div class="snapshot-chip-row" id="snapshot-format-chips">
+              <button class="snapshot-chip active" data-snap-mode="chapter" type="button">Current Chapter</button>
+              <button class="snapshot-chip" data-snap-mode="recap" type="button">Full Year Recap</button>
+              <button class="snapshot-chip" data-snap-mode="foil-highlight" type="button">Chapter Foil Card</button>
+              <button class="snapshot-chip" data-snap-mode="year-stats" type="button">Year in Numbers</button>
+            </div>
+          </div>
+
+          <div class="snapshot-control-block">
+            <span class="snapshot-control-label">CHROMATIC PALETTE</span>
+            <div class="snapshot-palette-grid" id="snapshot-palette-chips">
+              <button class="snapshot-swatch-btn active" data-snap-palette="lime" type="button">
+                <span class="swatch-dot" style="background:linear-gradient(135deg,#C8F06A,#38BDF8);"></span>
+                <span>Acid Lime</span>
+              </button>
+              <button class="snapshot-swatch-btn" data-snap-palette="periwinkle" type="button">
+                <span class="swatch-dot" style="background:linear-gradient(135deg,#B4B0FF,#7C3AED);"></span>
+                <span>Periwinkle</span>
+              </button>
+              <button class="snapshot-swatch-btn" data-snap-palette="coral" type="button">
+                <span class="swatch-dot" style="background:linear-gradient(135deg,#F7A193,#FF5A26);"></span>
+                <span>Coral Glow</span>
+              </button>
+              <button class="snapshot-swatch-btn" data-snap-palette="chapter" type="button">
+                <span class="swatch-dot" style="background:linear-gradient(135deg,#F5B014,#E84E1B);"></span>
+                <span>Chapter Ink</span>
+              </button>
+            </div>
+          </div>
+
+          <p class="snapshot-helper-copy">
+            Exports a crisp <strong>1080 × 1920 px</strong> story card highlighting your actual Year-in-Review stats, milestones, and memories — stamped with your chapter soundtrack and <strong>YEAR-IN-REVIEW</strong> footer.
+          </p>
+
+          <div class="snapshot-action-stack">
+            <button class="btn-primary snapshot-download-btn" id="snapshot-download-btn" type="button">
+              ⬇ Download High-Res PNG
+            </button>
+            <button class="btn-secondary snapshot-copy-link-btn" id="snapshot-copy-link-btn" type="button">
+              ↗ Copy Shareable Review Link
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js?v=24"></script>
 </body>
 </html>

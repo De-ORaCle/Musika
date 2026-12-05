@@ -72,15 +72,88 @@ body {
   transition: background-color 0.75s var(--ease-spring), color 0.55s ease;
 }
 
-/* Subtle Analog Film / Vinyl Sleeve Grain */
+/* Authentic Analog Film / Vinyl Sleeve Grain (SVG feTurbulence) */
 .grain-overlay {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 900;
-  opacity: 0.035;
-  background-image: radial-gradient(#000 0.75px, transparent 0.75px);
-  background-size: 4px 4px;
+  opacity: 0.055;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+}
+
+/* Chromatic Iridescent Aura Wave Backdrop (Wrapped 2026 Ambient Light Ribbons) */
+.chromatic-aura-backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+  overflow: hidden;
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+
+body.is-dark-stage .chromatic-aura-backdrop {
+  opacity: 0.42;
+}
+
+body.is-dark-stage.is-audio-playing .chromatic-aura-backdrop {
+  opacity: 0.58;
+}
+
+.aura-ribbon {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(56px);
+  will-change: transform;
+}
+
+.aura-ribbon-1 {
+  width: 58vw;
+  height: 24vh;
+  top: -14vh;
+  left: -10vw;
+  background: radial-gradient(ellipse at center, var(--sec-accent) 0%, #38bdf8 46%, transparent 74%);
+  opacity: 0.34;
+  animation: auraDriftA 18s ease-in-out infinite alternate;
+}
+
+.aura-ribbon-2 {
+  width: 50vw;
+  height: 24vh;
+  top: -8vh;
+  right: -14vw;
+  background: radial-gradient(ellipse at center, var(--sec-accent-2) 0%, #a78bfa 44%, transparent 75%);
+  opacity: 0.28;
+  animation: auraDriftB 22s ease-in-out infinite alternate;
+}
+
+.aura-ribbon-3 {
+  width: 48vw;
+  height: 22vh;
+  bottom: -14vh;
+  left: 24vw;
+  background: radial-gradient(ellipse at center, #38bdf8 0%, var(--sec-accent) 48%, transparent 76%);
+  opacity: 0.24;
+  animation: auraDriftC 26s ease-in-out infinite alternate;
+}
+
+@keyframes auraDriftA {
+  0% { transform: translate3d(0, 0, 0) rotate(-8deg) scale(1); }
+  100% { transform: translate3d(8vw, 5vh, 0) rotate(6deg) scale(1.12); }
+}
+
+@keyframes auraDriftB {
+  0% { transform: translate3d(0, 0, 0) rotate(12deg) scale(1); }
+  100% { transform: translate3d(-9vw, -4vh, 0) rotate(-6deg) scale(1.15); }
+}
+
+@keyframes auraDriftC {
+  0% { transform: translate3d(0, 0, 0) rotate(-4deg) scale(1); }
+  100% { transform: translate3d(-6vw, -6vh, 0) rotate(10deg) scale(1.1); }
 }
 
 /* ==========================================================================
@@ -548,6 +621,63 @@ body {
   transform: translateY(-2px);
 }
 
+/* Micro 4-Bar Animated Equalizer inside Section Soundtrack Pill */
+.micro-eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+  width: 14px;
+  flex-shrink: 0;
+}
+
+.micro-eq-bars span {
+  display: block;
+  width: 2px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--sec-accent);
+  transition: height 0.2s ease;
+}
+
+.micro-eq-bars span:nth-child(2) { height: 8px; }
+.micro-eq-bars span:nth-child(3) { height: 5px; }
+.micro-eq-bars span:nth-child(4) { height: 7px; }
+
+body.is-audio-playing .micro-eq-bars span:nth-child(1) { animation: microEq 0.75s ease-in-out infinite alternate; }
+body.is-audio-playing .micro-eq-bars span:nth-child(2) { animation: microEq 0.55s ease-in-out 0.12s infinite alternate; }
+body.is-audio-playing .micro-eq-bars span:nth-child(3) { animation: microEq 0.85s ease-in-out 0.24s infinite alternate; }
+body.is-audio-playing .micro-eq-bars span:nth-child(4) { animation: microEq 0.62s ease-in-out 0.08s infinite alternate; }
+
+@keyframes microEq {
+  0% { height: 2px; }
+  100% { height: 11px; }
+}
+
+/* Subtle Staggered Entrance Choreography on Active Section */
+.musika-section.is-active .section-header-bar {
+  animation: wrappedFadeUp 0.55s var(--ease-spring) both;
+}
+
+.musika-section.is-active .section-inner > *:nth-child(2) {
+  animation: wrappedFadeUp 0.62s var(--ease-spring) 0.06s both;
+}
+
+.musika-section.is-active .section-inner > *:nth-child(3) {
+  animation: wrappedFadeUp 0.68s var(--ease-spring) 0.12s both;
+}
+
+@keyframes wrappedFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 .soundtrack-eq-dot {
   width: 7px;
   height: 7px;
@@ -875,38 +1005,39 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
 }
 
 /* ==========================================================================
-   SECTION 02: YEAR IN GOALS (EDITORIAL FIELD LEDGER & INK STAMPS)
+   SECTION 02: YEAR IN GOALS (COMPACT EDITORIAL FIELD LEDGER & INK STAMPS)
    ========================================================================== */
 .goals-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.5rem;
 }
 
 .goals-pull-quote {
   font-family: var(--font-serif);
   font-style: italic;
-  font-size: clamp(1.05rem, 1.5vw, 1.32rem);
+  font-size: clamp(0.94rem, 1.25vw, 1.12rem);
   color: var(--sec-accent);
-  max-width: 48ch;
+  max-width: 54ch;
+  line-height: 1.24;
 }
 
 .goals-filter-pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: 0.3rem;
 }
 
 .filter-pill-btn {
-  padding: 0.28rem 0.72rem;
+  padding: 0.22rem 0.62rem;
   border-radius: 4px;
   border: 1px solid var(--sec-border);
   background: transparent;
   color: var(--sec-muted);
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -923,26 +1054,27 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
 .goals-bento-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: clamp(0.6rem, 1.2vw, 1rem);
+  gap: clamp(0.45rem, 0.85vw, 0.68rem);
+  align-items: stretch;
 }
 
 .goal-ledger-card,
 .goal-card {
   position: relative;
-  padding: clamp(0.68rem, 1.1vw, 0.92rem);
-  border-radius: 6px;
+  padding: 0.52rem 0.68rem 0.58rem;
+  border-radius: 5px;
   background: var(--sec-card-bg);
   border: 1px solid var(--sec-border);
-  border-top: 2.5px solid rgba(239, 160, 85, 0.45);
+  border-top: 2px solid rgba(239, 160, 85, 0.42);
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.24rem;
   transition: transform 0.25s var(--ease-spring), border-color 0.25s ease;
 }
 
 .goal-ledger-card:hover,
 .goal-card:hover {
-  transform: translateY(-3px);
+  transform: translateY(-2px);
   border-top-color: var(--sec-accent);
 }
 
@@ -950,44 +1082,45 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  padding-bottom: 0.32rem;
+  gap: 0.4rem;
+  padding-bottom: 0.24rem;
   border-bottom: 1px dashed var(--sec-border);
 }
 
 .goal-ledger-index-group {
   display: flex;
   align-items: baseline;
-  gap: 0.45rem;
+  gap: 0.35rem;
 }
 
 .goal-ledger-num {
   font-family: var(--font-serif);
   font-style: italic;
-  font-size: 1.25rem;
+  font-size: 1.02rem;
   color: var(--sec-accent);
   line-height: 1;
 }
 
 .goal-ledger-cat {
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: 0.58rem;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   color: var(--sec-muted);
 }
 
 /* Rubber Ink Stamp Badge */
 .goal-ink-stamp {
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: 0.55rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  padding: 0.12rem 0.45rem;
-  border: 1.5px solid #74c69d;
+  letter-spacing: 0.07em;
+  padding: 0.08rem 0.36rem;
+  border: 1.25px solid #74c69d;
   border-radius: 2px;
   color: #74c69d;
-  transform: rotate(-2deg);
+  transform: rotate(-1.8deg);
+  white-space: nowrap;
 }
 
 .goal-ink-stamp.stamp-progress {
@@ -1003,16 +1136,72 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
 .goal-ledger-title,
 .goal-card-title {
   font-family: var(--font-serif);
-  font-size: clamp(1.02rem, 1.3vw, 1.18rem);
+  font-size: clamp(0.94rem, 1.12vw, 1.05rem);
   font-weight: 400;
-  line-height: 1.14;
+  line-height: 1.12;
 }
 
 .goal-ledger-note,
 .goal-card-note {
-  font-size: clamp(0.72rem, 0.85vw, 0.79rem);
+  font-size: clamp(0.68rem, 0.78vw, 0.74rem);
   color: var(--sec-muted);
-  line-height: 1.4;
+  line-height: 1.32;
+}
+
+/* Automatic Field Ledger Pagination Bar (only rendered when > 6 goals / > 4 slips) */
+.ledger-pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.35rem;
+  border-top: 1px dashed var(--sec-border);
+}
+
+.ledger-page-meta {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  color: var(--sec-muted);
+}
+
+.ledger-page-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.ledger-page-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+}
+
+.ledger-page-btn,
+.ledger-page-num {
+  padding: 0.2rem 0.52rem;
+  border-radius: 4px;
+  border: 1px solid var(--sec-border);
+  background: transparent;
+  color: var(--sec-muted);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.ledger-page-btn:hover:not(:disabled),
+.ledger-page-num:hover,
+.ledger-page-num.active {
+  background: var(--sec-accent);
+  color: #111;
+  border-color: var(--sec-accent);
+  font-weight: 700;
+}
+
+.ledger-page-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 @media (max-width: 860px) {
@@ -1033,12 +1222,87 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
 }
 
 /* ==========================================================================
-   SECTION 03: YEAR IN MUSIC (TYPOGRAPHIC J-CARD POSTER & VINYL TRACKLIST)
+   SECTION 03: YEAR IN MUSIC (WRAPPED STUDIO: HEAVY ROTATION + FOIL DECK + SOUND DNA)
    ========================================================================== */
+.music-wrapped-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.music-mode-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.24rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sec-border);
+}
+
+.music-mode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.78rem;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--sec-muted);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.22s var(--ease-spring);
+}
+
+.music-mode-tab span {
+  opacity: 0.65;
+  font-size: 0.62rem;
+}
+
+.music-mode-tab:hover {
+  color: var(--sec-text);
+}
+
+.music-mode-tab.active {
+  background: var(--sec-accent);
+  color: #111;
+  font-weight: 700;
+}
+
+.music-mode-tab.active span {
+  opacity: 0.85;
+}
+
+.music-share-mini-btn {
+  padding: 0.34rem 0.78rem;
+  border-radius: 999px;
+  border: 1px solid var(--sec-border);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--sec-text);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.22s var(--ease-bounce);
+}
+
+.music-share-mini-btn:hover {
+  border-color: var(--sec-accent);
+  color: var(--sec-accent);
+  transform: translateY(-1px);
+}
+
 .music-stage-layout {
   display: grid;
-  grid-template-columns: 0.85fr 1.35fr;
-  gap: clamp(1rem, 2.5vw, 2.2rem);
+  grid-template-columns: 0.78fr 1.42fr;
+  gap: clamp(1rem, 2.2vw, 2rem);
   align-items: stretch;
 }
 
@@ -1125,39 +1389,80 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
 
 .crate-track-row {
   display: grid;
-  grid-template-columns: 36px 1fr auto auto;
+  grid-template-columns: 28px 36px 1fr auto auto;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.55rem 0.5rem;
+  gap: 0.65rem;
+  padding: 0.44rem 0.45rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.09);
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
+.crate-thumb-box {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: radial-gradient(circle at 30% 30%, var(--track-tint, var(--sec-accent)), #171422 85%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.crate-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.crate-thumb-glyph {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.9);
+}
+
 .crate-track-row:hover,
 .crate-track-row.is-spinning {
   background: rgba(200, 245, 38, 0.08);
-  padding-left: 0.85rem;
+  padding-left: 0.72rem;
 }
 
 .crate-rank {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 700;
   color: var(--sec-accent);
+}
+
+.crate-song-info {
+  min-width: 0;
 }
 
 .crate-song-info strong {
   display: block;
   font-family: var(--font-serif);
-  font-size: 1.18rem;
+  font-size: 1.12rem;
   font-weight: 400;
   line-height: 1.05;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .crate-song-info span {
-  font-size: 0.75rem;
+  display: block;
+  font-size: 0.72rem;
   color: var(--sec-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crate-song-info em {
+  color: rgba(250, 248, 255, 0.56);
+  font-style: italic;
 }
 
 .crate-plays-mono {
@@ -1204,6 +1509,827 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
   color: var(--sec-text);
 }
 
+.artist-ribbon-btn {
+  background: none;
+  border: none;
+  padding: 0.05rem 0.22rem;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease;
+}
+
+.artist-ribbon-btn:hover {
+  color: var(--sec-accent);
+  background: rgba(200, 245, 38, 0.1);
+}
+
+/* --------------------------------------------------------------------------
+   COLLECTIBLE HOLOGRAPHIC ARTIST FOIL DECK (WRAPPED 2026 TRADING CARD DECK)
+   -------------------------------------------------------------------------- */
+.foil-deck-stage-grid {
+  display: grid;
+  grid-template-columns: 0.95fr 1.05fr;
+  gap: clamp(1rem, 2.6vw, 2.4rem);
+  align-items: center;
+}
+
+.foil-deck-interactive-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.foil-deck-stack {
+  position: relative;
+  width: clamp(232px, 24vw, 286px);
+  height: clamp(326px, 44vh, 396px);
+}
+
+.foil-stack-ghost {
+  position: absolute;
+  inset: 0;
+  border-radius: 92px 14px 14px 14px;
+  pointer-events: none;
+}
+
+.foil-stack-ghost-1 {
+  transform: translate(9px, 7px) rotate(1.6deg);
+  background: linear-gradient(155deg, rgba(246, 217, 146, 0.45), rgba(90, 82, 213, 0.52));
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  z-index: 1;
+}
+
+.foil-stack-ghost-2 {
+  transform: translate(17px, 14px) rotate(3.1deg);
+  background: rgba(16, 16, 24, 0.85);
+  border: 1px solid rgba(200, 245, 38, 0.22);
+  z-index: 0;
+}
+
+.foil-sparkle {
+  position: absolute;
+  z-index: 12;
+  color: #e0f2fe;
+  font-size: 1.5rem;
+  line-height: 1;
+  text-shadow: 0 0 14px #38bdf8, 0 0 28px #c8f526;
+  pointer-events: none;
+  animation: sparklePulse 2.4s ease-in-out infinite alternate;
+}
+
+.foil-sparkle-tl { top: -10px; right: 26px; font-size: 1.65rem; }
+.foil-sparkle-tr { top: 44%; left: -14px; font-size: 1.45rem; animation-delay: 0.7s; }
+.foil-sparkle-br { bottom: -10px; right: 44px; font-size: 1.35rem; animation-delay: 1.3s; }
+
+@keyframes sparklePulse {
+  0% { transform: scale(0.85) rotate(0deg); opacity: 0.72; }
+  100% { transform: scale(1.18) rotate(16deg); opacity: 1; }
+}
+
+.foil-card-perspective {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  perspective: 1100px;
+  --foil-tilt-x: 0deg;
+  --foil-tilt-y: 0deg;
+  --foil-sheen-x: 50%;
+  --foil-sheen-y: 35%;
+}
+
+.foil-card-3d {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  cursor: pointer;
+  transform: rotateX(var(--foil-tilt-x)) rotateY(var(--foil-tilt-y));
+  transition: transform 0.65s var(--ease-spring);
+}
+
+.foil-card-3d.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.foil-card-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 92px 14px 14px 14px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.foil-card-front {
+  display: grid;
+  grid-template-columns: 1fr 38px;
+}
+
+.foil-iridescent .foil-card-front {
+  background: linear-gradient(155deg, #f6d992 0%, #9fd1fa 34%, #6155d9 78%, #8ad8a8 100%);
+  color: #ffffff;
+}
+
+.foil-obsidian .foil-card-front {
+  background: radial-gradient(circle at 25% 20%, #232230 0%, #101014 55%, #09090c 100%);
+  color: #ffffff;
+}
+
+.foil-glitter-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.42;
+  background-image:
+    radial-gradient(circle at 18% 62%, #fff 1px, transparent 1.5px),
+    radial-gradient(circle at 42% 74%, #fff 1px, transparent 1.5px),
+    radial-gradient(circle at 68% 58%, #fff 1.2px, transparent 1.6px),
+    radial-gradient(circle at 28% 82%, #e0f2fe 1px, transparent 1.5px),
+    radial-gradient(circle at 58% 66%, #fef08a 1px, transparent 1.5px),
+    radial-gradient(circle at 14% 72%, #fff 0.9px, transparent 1.4px);
+  background-size: 90px 90px;
+}
+
+.foil-sheen-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at var(--foil-sheen-x) var(--foil-sheen-y),
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(196, 181, 253, 0.12) 32%,
+    transparent 64%
+  );
+  mix-blend-mode: overlay;
+}
+
+.foil-card-main {
+  position: relative;
+  z-index: 2;
+  padding: 0.95rem 0.78rem 0.85rem 0.92rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.foil-medallion-ring {
+  width: clamp(134px, 14vw, 170px);
+  height: clamp(134px, 14vw, 170px);
+  margin: 0.15rem auto 0;
+  border-radius: 50%;
+  padding: 3px;
+  background: linear-gradient(135deg, #ffffff 0%, #94a3b8 50%, #f8fafc 100%);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.36);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+.foil-medallion-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.foil-medallion-fallback {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #2d2654, #0d0b14 78%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+.foil-medallion-fallback span {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--sec-accent);
+}
+
+.foil-medallion-fallback small {
+  font-family: var(--font-serif);
+  font-size: 2.35rem;
+  line-height: 1;
+}
+
+.foil-artist-name {
+  font-family: var(--font-serif);
+  font-size: clamp(1.65rem, 2.3vw, 2.1rem);
+  line-height: 0.98;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.28);
+  margin-top: 0.35rem;
+}
+
+.foil-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.45);
+  margin: 0.35rem 0 0.3rem;
+}
+
+.foil-stats-footer {
+  display: grid;
+  grid-template-columns: 0.72fr 1.28fr;
+  gap: 0.45rem;
+}
+
+.foil-stat-cell {
+  display: flex;
+  flex-direction: column;
+}
+
+.foil-stat-k {
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.foil-stat-v {
+  font-family: var(--font-sans);
+  font-size: clamp(0.95rem, 1.3vw, 1.18rem);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+/* Vertical Holographic Metallic Spine */
+.foil-card-spine {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 0;
+  color: #0f1014;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.22) 55%, rgba(200, 240, 106, 0.48) 100%);
+  border-left: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.foil-obsidian .foil-card-spine {
+  background: linear-gradient(180deg, #8b87f8 0%, #9fd1fa 52%, #f6d37b 100%);
+}
+
+.foil-spine-brand {
+  writing-mode: vertical-rl;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.foil-spine-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #0f1014;
+  flex-shrink: 0;
+}
+
+.foil-spine-rank,
+.foil-spine-serial {
+  writing-mode: vertical-rl;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+/* Back Face of Collectible Foil Card */
+.foil-card-back {
+  transform: rotateY(180deg);
+  border-radius: 14px 92px 14px 14px;
+  background: radial-gradient(circle at 20% 15%, #251b45 0%, #111019 60%, #09080f 100%);
+  border: 1px solid rgba(200, 245, 38, 0.34);
+  padding: 1.3rem 1.2rem 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.55rem;
+}
+
+.foil-back-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  color: var(--sec-accent);
+  padding-right: 2.2rem;
+}
+
+.foil-back-artist {
+  font-family: var(--font-serif);
+  font-size: 1.85rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.foil-back-note {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.02rem;
+  line-height: 1.38;
+  color: #e2e8f0;
+}
+
+.foil-back-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding-top: 0.55rem;
+  border-top: 1px dashed rgba(255, 255, 255, 0.16);
+}
+
+.foil-back-meta span {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  color: var(--sec-muted);
+}
+
+.foil-back-meta strong {
+  font-size: 0.8rem;
+  color: #fff;
+}
+
+.foil-back-spin-btn {
+  padding: 0.52rem 0.85rem;
+  border-radius: 999px;
+  border: none;
+  background: var(--sec-accent);
+  color: #111;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease-bounce);
+}
+
+.foil-back-spin-btn:hover {
+  transform: scale(1.03);
+}
+
+.foil-gesture-hint {
+  margin-top: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--sec-muted);
+  letter-spacing: 0.04em;
+}
+
+/* Right Side Deck Info & Roster */
+.foil-deck-info-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.foil-rank-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  color: var(--sec-accent);
+  font-weight: 700;
+}
+
+.foil-side-headline {
+  font-family: var(--font-serif);
+  font-size: clamp(1.7rem, 2.7vw, 2.35rem);
+  font-weight: 400;
+  line-height: 1;
+}
+
+.foil-side-copy {
+  font-size: 0.8rem;
+  color: var(--sec-muted);
+  line-height: 1.44;
+}
+
+.foil-deck-selector-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--sec-border);
+  margin-top: 0.15rem;
+}
+
+.foil-roster-row {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.42rem 0.5rem;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  color: var(--sec-text);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.foil-roster-row:hover,
+.foil-roster-row.active {
+  background: rgba(200, 245, 38, 0.1);
+  padding-left: 0.78rem;
+}
+
+.foil-roster-num {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--sec-accent);
+}
+
+.foil-roster-name {
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+}
+
+.foil-roster-pct {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--sec-muted);
+}
+
+.foil-deck-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.2rem;
+}
+
+/* --------------------------------------------------------------------------
+   SOUND DNA SPREAD (LISTENING AGE + SOUND STATUS + PLACE + TOP GENRES)
+   -------------------------------------------------------------------------- */
+.sound-dna-grid {
+  display: grid;
+  grid-template-columns: 0.95fr 1.1fr 0.95fr;
+  gap: clamp(0.75rem, 1.5vw, 1.2rem);
+  align-items: stretch;
+}
+
+.dna-hero-age-card,
+.dna-status-card,
+.dna-place-card,
+.dna-genres-card {
+  padding: clamp(0.85rem, 1.4vw, 1.15rem);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid var(--sec-border);
+  backdrop-filter: blur(10px);
+}
+
+.dna-hero-age-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.45rem;
+  background: radial-gradient(circle at 22% 18%, rgba(180, 176, 255, 0.18), rgba(255, 255, 255, 0.04) 68%);
+}
+
+.dna-eyebrow {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  color: var(--sec-accent);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.dna-big-age {
+  font-family: var(--font-sans);
+  font-size: clamp(3.6rem, 6.2vw, 5.4rem);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  color: #b6b2ff;
+  text-shadow: 0 0 34px rgba(182, 178, 255, 0.42);
+}
+
+.dna-sub-note {
+  font-size: 0.76rem;
+  color: var(--sec-muted);
+  line-height: 1.4;
+}
+
+.dna-first-song-strip {
+  padding-top: 0.55rem;
+  border-top: 1px dashed rgba(255, 255, 255, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.dna-first-song-strip strong {
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  font-weight: 400;
+}
+
+.dna-first-song-strip em {
+  color: var(--sec-muted);
+}
+
+.dna-first-song-strip small {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: #f7a193;
+}
+
+.dna-identity-col {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.65rem, 1.2vw, 0.95rem);
+}
+
+.dna-status-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.78rem;
+  flex: 1;
+}
+
+.dna-status-emblem {
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(135deg, #6366f1 0%, #38bdf8 50%, #f472b6 100%);
+  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.35);
+}
+
+.dna-card-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.32rem, 1.9vw, 1.65rem);
+  font-weight: 400;
+  line-height: 1.05;
+  margin: 0.15rem 0 0.25rem;
+}
+
+.dna-place-card {
+  flex: 1;
+  background: radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.16), rgba(255, 255, 255, 0.04) 70%);
+}
+
+.dna-genres-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.dna-genres-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dna-genre-count {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  color: var(--sec-muted);
+}
+
+.dna-genres-list {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  justify-content: space-between;
+}
+
+.dna-genre-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.45rem 0;
+  border-top: 1px solid rgba(200, 245, 38, 0.22);
+}
+
+.dna-genre-row:last-child {
+  border-bottom: 1px solid rgba(200, 245, 38, 0.22);
+}
+
+.dna-genre-rank {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--sec-muted);
+  width: 14px;
+}
+
+.dna-genre-name {
+  font-family: var(--font-sans);
+  font-size: clamp(0.95rem, 1.3vw, 1.12rem);
+  font-weight: 800;
+  color: var(--sec-accent);
+  letter-spacing: -0.01em;
+}
+
+/* ==========================================================================
+   WRAPPED SNAPSHOT POSTER MODAL (9:16 SHAREABLE STORY GENERATOR)
+   ========================================================================== */
+.stage-share-card-btn {
+  border-color: var(--sec-border);
+}
+
+.stage-share-card-btn:hover {
+  border-color: var(--sec-accent);
+  color: var(--sec-accent);
+}
+
+.snapshot-modal-card {
+  max-width: 780px;
+}
+
+.snapshot-studio-grid {
+  display: grid;
+  grid-template-columns: 270px 1fr;
+  gap: 1.35rem;
+  align-items: center;
+}
+
+.snapshot-preview-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0.55rem;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+#snapshot-poster-canvas {
+  width: auto;
+  max-width: 245px;
+  max-height: calc(88dvh - 155px);
+  aspect-ratio: 9 / 16;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.6);
+  display: block;
+}
+
+@media (max-height: 660px) {
+  .foil-deck-stack {
+    width: clamp(194px, 20vw, 232px);
+    height: clamp(248px, 43vh, 300px);
+  }
+  .foil-card-face,
+  .foil-stack-ghost {
+    border-radius: 68px 12px 12px 12px;
+  }
+  .foil-card-back {
+    border-radius: 12px 68px 12px 12px;
+    padding: 1.05rem 1rem 0.85rem;
+  }
+  .foil-medallion-ring {
+    width: clamp(98px, 16vh, 128px);
+    height: clamp(98px, 16vh, 128px);
+  }
+  .foil-artist-name {
+    font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+    margin-top: 0.2rem;
+  }
+  .foil-card-main {
+    padding: 0.72rem 0.65rem 0.65rem 0.78rem;
+  }
+  .foil-card-spine {
+    padding: 0.65rem 0;
+  }
+  .foil-back-artist {
+    font-size: 1.45rem;
+  }
+  .foil-back-note {
+    font-size: 0.84rem;
+    line-height: 1.3;
+  }
+  .foil-deck-interactive-col {
+    gap: 0.35rem;
+  }
+  .foil-roster-row {
+    padding: 0.3rem 0.45rem;
+  }
+}
+
+.snapshot-controls-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.snapshot-control-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.snapshot-control-label {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.snapshot-chip-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.45rem;
+}
+
+.snapshot-chip {
+  padding: 0.5rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e2e8f0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.snapshot-chip:hover {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.snapshot-chip.active {
+  background: #c8f06a;
+  color: #111;
+  border-color: #c8f06a;
+  font-weight: 700;
+}
+
+.snapshot-palette-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.45rem;
+}
+
+.snapshot-swatch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.46rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e2e8f0;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.snapshot-swatch-btn.active {
+  border-color: #c8f06a;
+  background: rgba(200, 240, 106, 0.14);
+  color: #ffffff;
+}
+
+.swatch-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.snapshot-helper-copy {
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: #94a3b8;
+}
+
+.snapshot-action-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.snapshot-download-btn,
+.snapshot-copy-link-btn {
+  width: 100%;
+  justify-content: center;
+}
+
 .artist-sep {
   color: var(--sec-accent);
   opacity: 0.6;
@@ -1222,6 +2348,31 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
     flex-direction: row;
     gap: 1rem;
     overflow-x: auto;
+  }
+  .foil-deck-stage-grid {
+    grid-template-columns: 1fr;
+    max-height: 58dvh;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .foil-deck-stack {
+    width: 224px;
+    height: 308px;
+  }
+  .sound-dna-grid {
+    grid-template-columns: 1fr;
+    max-height: 58dvh;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .snapshot-studio-grid {
+    grid-template-columns: 1fr;
+  }
+  #snapshot-poster-canvas {
+    max-width: 175px;
+  }
+  .stage-share-card-btn .nav-label {
+    display: none;
   }
 }
 
@@ -1345,6 +2496,10 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
   display: flex;
   flex-direction: column;
   border-top: 1px solid var(--sec-border);
+  max-height: 52dvh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
 }
 
 .projects-index-header {
@@ -2007,6 +3162,17 @@ body.is-audio-playing .lp-sliding-vinyl-disc {
   .thumb-title-overlay {
     display: none;
   }
+}
+
+/* Mobile-only Summary Tab Bar (Hidden on Desktop) */
+.summary-mobile-tabs {
+  display: none;
+}
+
+.summary-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
 }
 
 /* ==========================================================================
@@ -4151,211 +5317,373 @@ body.is-audio-playing .vinyl-floating-notes {
 }
 
 /* ==========================================================================
-   TABLET & MOBILE STAGE ARCHITECTURE (<= 860px)
+   MOBILE-ONLY MENU TRIGGER & CHAPTERS/ACCOUNT SHEET (HIDDEN ON DESKTOP)
+   ========================================================================== */
+.mobile-menu-trigger {
+  display: none;
+}
+
+.mobile-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 420;
+  background: rgba(8, 8, 12, 0.62);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 0.75rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.mobile-sheet-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.mobile-sheet-card {
+  width: min(320px, calc(100dvw - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  background: #13121a;
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  padding: 0.9rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  transform: translateY(-10px) scale(0.97);
+  transition: transform 0.28s var(--ease-spring);
+}
+
+.mobile-sheet-backdrop.is-open .mobile-sheet-card {
+  transform: translateY(0) scale(1);
+}
+
+.mobile-sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.mobile-sheet-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.1em;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.mobile-sheet-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.45rem;
+}
+
+.mobile-sheet-btn {
+  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+}
+
+.mobile-sheet-btn-primary {
+  background: var(--sec-accent);
+  border-color: var(--sec-accent);
+  color: #111;
+}
+
+.mobile-sheet-chapters {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding-top: 0.2rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.mobile-sheet-chapters::-webkit-scrollbar {
+  display: none;
+}
+
+.mobile-chapter-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.48rem 0.55rem;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: #e2e8f0;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+
+.mobile-chapter-row.active {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.mobile-chapter-num {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--sec-accent);
+  width: 22px;
+  flex-shrink: 0;
+}
+
+.mobile-chapter-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+}
+
+.mobile-chapter-meta strong {
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mobile-chapter-meta small {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   TABLET & MOBILE STAGE ARCHITECTURE (<= 860px) — CALM, FOCUSED & APP-LIKE
    ========================================================================== */
 @media (max-width: 860px) {
   :root {
-    --topbar-h: 96px;
+    --topbar-h: 54px;
     --bottombar-h: 64px;
   }
 
-  /* Two-Tier Mobile Editorial Header: Brand + Actions on Row 1, Chapter Rail on Row 2 */
+  /* Single-Row Sleek Mobile Header (No Multi-Row Wrapping, Zero Overlap) */
   .musika-topbar {
     height: var(--topbar-h);
-    padding: 0.45rem 0.85rem;
-    flex-wrap: wrap;
-    align-content: space-between;
-    gap: 0.3rem;
+    padding: 0 0.85rem;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
   }
 
   .topbar-brand {
-    order: 1;
-    padding: 0.28rem 0.65rem;
+    padding: 0.26rem 0.62rem;
   }
 
   .brand-title {
-    font-size: 1.08rem;
+    font-size: 1rem;
   }
 
   .topbar-actions {
-    order: 2;
-    gap: 0.32rem;
+    gap: 0.35rem;
     margin-left: auto;
   }
 
+  /* Move secondary account buttons & tracklist rail into the one-tap Mobile Sheet */
+  .tracklist-nav,
+  .owner-mode-pill,
   .topbar-actions .btn-pill {
-    padding: 0.34rem 0.68rem;
-    font-size: 0.72rem;
+    display: none !important;
   }
 
-  .owner-mode-pill {
-    display: none;
+  .mobile-menu-trigger {
+    display: inline-grid;
+    place-items: center;
   }
 
   .btn-icon-circle {
-    width: 32px;
-    height: 32px;
-    font-size: 0.68rem;
+    width: 34px;
+    height: 34px;
+    font-size: 0.72rem;
   }
 
-  .tracklist-nav {
-    order: 3;
-    width: 100%;
-    max-width: 100%;
-    padding: 0.22rem 0.4rem;
-    justify-content: flex-start;
+  /* Remove busy desktop floating stamps on narrow screens */
+  .floating-props-layer {
+    display: none !important;
   }
 
-  .track-dot-btn {
-    padding: 0.22rem 0.5rem;
-    font-size: 0.68rem;
-  }
-
-  .track-dot-btn.active .dot-title {
-    display: inline;
-  }
-
-  /* Stage & Section Inner Container on Mobile */
+  /* Stage & Section Inner Container on Mobile (Clean Invisible Scrollbars) */
   .musika-section {
-    padding: calc(var(--topbar-h) + 0.35rem) 0.95rem calc(var(--bottombar-h) + 0.35rem);
+    padding: calc(var(--topbar-h) + 0.45rem) 1.05rem calc(var(--bottombar-h) + 0.45rem);
     justify-content: flex-start;
   }
 
   .section-inner {
-    max-height: calc(100dvh - var(--topbar-h) - var(--bottombar-h) - 0.5rem);
+    max-height: calc(100dvh - var(--topbar-h) - var(--bottombar-h) - 0.9rem);
     height: 100%;
     justify-content: flex-start;
     overflow-y: auto;
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
-    padding-right: 2px;
-    gap: 0.65rem;
+    scrollbar-width: none;
+    padding-right: 0;
+    padding-bottom: 0.85rem;
+    gap: 0.6rem;
+  }
+
+  .section-inner::-webkit-scrollbar,
+  .goals-filter-pills::-webkit-scrollbar,
+  .learning-tabs-bar::-webkit-scrollbar,
+  .projects-index-column::-webkit-scrollbar,
+  .impact-postcards-row::-webkit-scrollbar,
+  .contact-sheet-grid::-webkit-scrollbar,
+  .foil-deck-stage-grid::-webkit-scrollbar,
+  .sound-dna-grid::-webkit-scrollbar {
+    display: none;
   }
 
   .section-header-bar {
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.4rem;
-    padding-bottom: 0.38rem;
+    gap: 0.22rem;
+    padding-bottom: 0.35rem;
     flex-shrink: 0;
   }
 
   .section-title {
-    font-size: clamp(1.75rem, 6.5vw, 2.35rem);
+    font-size: clamp(1.7rem, 6.8vw, 2.25rem);
   }
 
   .section-subtitle {
-    font-size: 0.8rem;
-    line-height: 1.36;
+    font-size: 0.78rem;
+    line-height: 1.35;
   }
 
+  /* Floating Vinyl Disc already shows soundtrack on mobile — keep header clean */
   .section-soundtrack-pill {
-    padding: 0.26rem 0.62rem;
-    font-size: 0.65rem;
-    align-self: flex-start;
+    display: none;
   }
 
   /* ------------------------------------------------------------------------
-     01. INTRODUCTION ON MOBILE (COMPACT GATEFOLD SLEEVE + HERO)
+     01. INTRODUCTION ON MOBILE (CALM, ZERO-SCROLL EDITORIAL COVER)
      ------------------------------------------------------------------------ */
+  #section-intro .section-inner {
+    justify-content: center;
+    padding-bottom: 0;
+  }
+
   .intro-grid {
     grid-template-columns: 1fr;
-    gap: 0.75rem;
+    gap: 1rem;
   }
 
   .intro-catalog-line {
     margin-bottom: 0.35rem;
   }
 
+  .intro-catalog-tag {
+    border: none;
+    padding: 0;
+    background: transparent;
+    color: var(--sec-accent);
+    font-size: 0.64rem;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+
   .intro-display-title {
-    font-size: clamp(2.25rem, 9.5vw, 3.2rem);
-    margin-bottom: 0.45rem;
+    font-size: clamp(2.55rem, 11vw, 3.35rem);
+    line-height: 0.94;
+    margin-bottom: 0.55rem;
   }
 
   .intro-lead {
-    font-size: 0.85rem;
-    line-height: 1.45;
-    margin-bottom: 0.7rem;
+    font-size: 0.86rem;
+    line-height: 1.48;
+    margin-bottom: 0.85rem;
+    max-width: 36ch;
   }
 
   .intro-cta-row {
     gap: 0.5rem;
-    margin-bottom: 0.65rem;
+    margin-bottom: 0;
   }
 
-  .btn-drop-needle,
-  .btn-explore-chapters {
-    padding: 0.56rem 0.95rem;
-    font-size: 0.8rem;
+  /* Bottom bar already has Next Track ↓ — keep Intro CTA focused on one action */
+  #hero-start-journey-btn,
+  .intro-liner-strip,
+  .lp-liner-caption {
+    display: none !important;
   }
 
-  .intro-liner-strip {
-    padding-top: 0.45rem;
-    font-size: 0.64rem;
-    gap: 0.4rem;
+  .btn-drop-needle {
+    padding: 0.62rem 1.05rem;
+    font-size: 0.82rem;
   }
 
-  /* Horizontal Gatefold Mini-Sleeve on Mobile so Vinyl Jacket never overflows */
+  /* Sleek Compact LP Sleeve Card on Mobile */
   .lp-jacket-assembly {
-    padding-right: 48px;
-    max-width: 360px;
+    padding-right: 44px;
+    max-width: 320px;
   }
 
   .lp-cardboard-sleeve {
     max-width: 100%;
-    padding: 0.65rem 0.8rem;
+    padding: 0.58rem 0.75rem;
     display: grid;
-    grid-template-columns: 68px 1fr;
+    grid-template-columns: 58px 1fr;
     align-items: center;
-    gap: 0.7rem;
+    gap: 0.65rem;
   }
 
   .lp-sleeve-top-meta {
     grid-column: 1 / -1;
-    font-size: 0.56rem;
+    font-size: 0.54rem;
   }
 
   .lp-sleeve-art-frame {
-    height: 68px;
-    width: 68px;
+    height: 58px;
+    width: 58px;
   }
 
   .lp-sleeve-art-placeholder {
-    font-size: 1.4rem;
+    font-size: 1.3rem;
   }
 
   .lp-sleeve-title-block .callout-song {
-    font-size: 1.25rem;
+    font-size: 1.2rem;
   }
 
   .lp-sliding-vinyl-disc {
-    width: 108px;
-    height: 108px;
+    width: 96px;
+    height: 96px;
     right: 2px;
   }
 
-  .lp-liner-caption {
-    padding-left: 0.6rem;
-    gap: 0.25rem;
-  }
-
-  .lp-liner-caption p {
-    font-size: 0.88rem;
-  }
-
   /* ------------------------------------------------------------------------
-     02. YEAR IN GOALS ON MOBILE (SCROLLABLE FIELD LEDGER)
+     02. YEAR IN GOALS ON MOBILE (CLEAN COMPACT FIELD LEDGER)
      ------------------------------------------------------------------------ */
   .goals-toolbar {
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.45rem;
+    gap: 0.4rem;
     flex-shrink: 0;
   }
 
   .goals-pull-quote {
-    font-size: 0.95rem;
-    line-height: 1.28;
+    font-size: 0.9rem;
+    line-height: 1.25;
   }
 
   .goals-filter-pills {
@@ -4367,8 +5695,8 @@ body.is-audio-playing .vinyl-floating-notes {
 
   .filter-pill-btn {
     white-space: nowrap;
-    padding: 0.24rem 0.6rem;
-    font-size: 0.66rem;
+    padding: 0.22rem 0.58rem;
+    font-size: 0.64rem;
   }
 
   .goals-ledger-grid,
@@ -4376,45 +5704,67 @@ body.is-audio-playing .vinyl-floating-notes {
     grid-template-columns: 1fr;
     max-height: none;
     overflow-y: visible;
-    gap: 0.55rem;
+    gap: 0.48rem;
     padding-bottom: 0.5rem;
   }
 
   .goal-ledger-card,
   .goal-card {
-    padding: 0.7rem 0.85rem;
+    padding: 0.58rem 0.75rem;
   }
 
   /* ------------------------------------------------------------------------
-     03. YEAR IN MUSIC ON MOBILE (3-COL STAT BANNER + TRACKLIST)
+     03. YEAR IN MUSIC ON MOBILE (CLEAN TABS + ALIGNED TRACKLIST + HERO FOIL)
      ------------------------------------------------------------------------ */
+  .music-wrapped-bar {
+    gap: 0.4rem;
+    flex-shrink: 0;
+  }
+
+  .music-mode-tabs {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .music-mode-tab {
+    flex: 1;
+    justify-content: center;
+    padding: 0.34rem 0.42rem;
+    font-size: 0.62rem;
+  }
+
+  .music-mode-tab span,
+  .music-share-mini-btn {
+    display: none;
+  }
+
   .music-stage-layout {
     grid-template-columns: 1fr;
-    gap: 0.65rem;
+    gap: 0.55rem;
   }
 
   .music-poster-column {
     padding-right: 0;
-    padding-bottom: 0.45rem;
+    padding-bottom: 0.4rem;
     border-right: none;
     border-bottom: 1px solid var(--sec-border);
   }
 
   .music-poster-header {
-    padding-bottom: 0.3rem;
-    margin-bottom: 0.35rem;
+    display: none;
   }
 
   .music-poster-stats {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 0.45rem;
+    gap: 0.4rem;
   }
 
   .music-poster-row {
-    padding: 0.25rem 0.35rem 0.25rem 0;
+    padding: 0.2rem 0.48rem 0.2rem 0;
     border-bottom: none;
     border-right: 1px dashed rgba(255, 255, 255, 0.12);
+    min-width: 0;
   }
 
   .music-poster-row:last-child {
@@ -4422,19 +5772,18 @@ body.is-audio-playing .vinyl-floating-notes {
   }
 
   .music-stat-label {
-    font-size: 0.56rem;
+    font-size: 0.54rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   .music-stat-value {
-    font-size: clamp(1.15rem, 4.4vw, 1.55rem);
+    font-size: clamp(1.05rem, 4.2vw, 1.4rem);
   }
 
   .music-stat-sub {
-    font-size: 0.64rem;
-    line-height: 1.2;
+    display: none;
   }
 
   .crate-track-list {
@@ -4443,13 +5792,76 @@ body.is-audio-playing .vinyl-floating-notes {
   }
 
   .crate-track-row {
-    grid-template-columns: 28px 1fr auto auto;
-    gap: 0.5rem;
-    padding: 0.45rem 0.35rem;
+    grid-template-columns: 24px 34px 1fr auto;
+    gap: 0.52rem;
+    padding: 0.42rem 0.25rem;
+  }
+
+  .crate-thumb-box {
+    width: 34px;
+    height: 34px;
+  }
+
+  .crate-plays-mono,
+  .crate-song-info em {
+    display: none;
   }
 
   .crate-song-info strong {
     font-size: 1.02rem;
+  }
+
+  /* Focused Collectible Foil Card on Mobile */
+  .foil-deck-stage-grid {
+    grid-template-columns: 1fr;
+    max-height: none;
+    overflow-y: visible;
+    gap: 0.75rem;
+    justify-items: center;
+  }
+
+  .foil-deck-stack {
+    width: 224px;
+    height: 306px;
+  }
+
+  .foil-card-face,
+  .foil-stack-ghost {
+    border-radius: 74px 12px 12px 12px;
+  }
+
+  .foil-card-back {
+    border-radius: 12px 74px 12px 12px;
+  }
+
+  .foil-medallion-ring {
+    width: 120px;
+    height: 120px;
+  }
+
+  .foil-deck-info-col {
+    align-items: center;
+    text-align: center;
+    width: 100%;
+  }
+
+  .foil-rank-eyebrow,
+  .foil-side-headline,
+  .foil-side-copy,
+  .foil-deck-selector-list {
+    display: none;
+  }
+
+  .foil-deck-controls {
+    justify-content: center;
+    margin-top: 0;
+  }
+
+  .sound-dna-grid {
+    grid-template-columns: 1fr;
+    max-height: none;
+    overflow-y: visible;
+    gap: 0.6rem;
   }
 
   /* ------------------------------------------------------------------------
@@ -4466,36 +5878,39 @@ body.is-audio-playing .vinyl-floating-notes {
   .learning-tab-btn {
     white-space: nowrap;
     font-size: 0.68rem;
-    padding: 0.32rem 0.1rem 0.45rem;
+    padding: 0.3rem 0.1rem 0.42rem;
   }
 
   .learning-slips-grid {
     grid-template-columns: 1fr;
     max-height: none;
     overflow-y: visible;
-    gap: 0.55rem;
+    gap: 0.5rem;
     padding-bottom: 0.5rem;
   }
 
   .learning-slip-card {
-    padding: 0.75rem 0.9rem;
+    padding: 0.68rem 0.85rem;
   }
 
   /* ------------------------------------------------------------------------
      05. PROJECTS ON MOBILE (HORIZONTAL SNAP SELECTOR + GATEFOLD SHEET)
      ------------------------------------------------------------------------ */
   .projects-showcase-stage {
-    grid-template-columns: 1fr;
-    gap: 0.65rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
+    width: 100%;
   }
 
   .projects-index-column {
     flex-direction: row;
     overflow-x: auto;
     max-height: none;
+    min-width: 0;
+    width: 100%;
     gap: 0.45rem;
     border-top: none;
-    padding-bottom: 0.2rem;
+    padding-bottom: 0.15rem;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
     flex-shrink: 0;
@@ -4507,9 +5922,9 @@ body.is-audio-playing .vinyl-floating-notes {
 
   .project-index-row {
     flex: 0 0 auto;
-    min-width: 185px;
-    max-width: 225px;
-    padding: 0.48rem 0.65rem;
+    min-width: 175px;
+    max-width: 215px;
+    padding: 0.45rem 0.6rem;
     border: 1px solid var(--sec-border);
     border-radius: 6px;
     background: var(--sec-card-bg);
@@ -4519,25 +5934,25 @@ body.is-audio-playing .vinyl-floating-notes {
   .project-index-row.active {
     border-color: var(--sec-accent);
     background: rgba(229, 165, 53, 0.14);
-    padding-left: 0.65rem;
+    padding-left: 0.6rem;
   }
 
   .project-gatefold-panel {
-    padding: 0.85rem 1rem;
+    padding: 0.8rem 0.92rem;
     max-height: none;
     overflow-y: visible;
   }
 
   .spotlight-title {
-    font-size: 1.45rem;
-    margin-top: 0.4rem;
+    font-size: 1.4rem;
+    margin-top: 0.35rem;
   }
 
   .gatefold-notes-ledger {
     grid-template-columns: 1fr;
-    gap: 0.4rem;
-    margin-top: 0.65rem;
-    padding-top: 0.55rem;
+    gap: 0.35rem;
+    margin-top: 0.6rem;
+    padding-top: 0.5rem;
   }
 
   .gatefold-note-col {
@@ -4555,7 +5970,7 @@ body.is-audio-playing .vinyl-floating-notes {
   }
 
   .impact-ribbon-col {
-    padding: 0.48rem 0.6rem;
+    padding: 0.45rem 0.55rem;
     border-bottom: 1px solid var(--sec-border);
   }
 
@@ -4564,117 +5979,261 @@ body.is-audio-playing .vinyl-floating-notes {
   }
 
   .impact-big-num {
-    font-size: 1.5rem;
+    font-size: 1.45rem;
   }
 
   .impact-label {
-    font-size: 0.7rem;
+    font-size: 0.68rem;
   }
 
-  /* Horizontal Snap-Scroll Postcard Carousel on Mobile (Handles 3 to 15+ Postcards in Constant Height!) */
   .impact-postcards-row {
     display: flex;
     overflow-x: auto;
     overflow-y: hidden;
     scroll-snap-type: x mandatory;
-    gap: 0.75rem;
+    gap: 0.7rem;
     max-height: none;
-    padding-bottom: 0.35rem;
+    padding-bottom: 0.25rem;
     -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
   }
 
   .impact-postcard {
-    flex: 0 0 min(82vw, 310px);
+    flex: 0 0 min(82vw, 300px);
     scroll-snap-align: center;
-    padding: 0.85rem 1rem;
+    padding: 0.8rem 0.95rem;
   }
 
   /* ------------------------------------------------------------------------
      07. FUN ON MOBILE (COMPACT DUAL-LANE FLOWING STICKY NOTES)
      ------------------------------------------------------------------------ */
   .fun-note-card {
-    width: clamp(200px, 60vw, 245px);
-    padding: 0.75rem 0.9rem;
-    gap: 0.4rem;
+    width: clamp(195px, 60vw, 240px);
+    padding: 0.7rem 0.85rem;
+    gap: 0.35rem;
   }
 
   .fun-note-body {
-    font-size: 0.98rem;
-    line-height: 1.25;
+    font-size: 0.95rem;
+    line-height: 1.24;
   }
 
   /* ------------------------------------------------------------------------
-     08. YEAR IN PICTURES ON MOBILE (INSTANT PRINT + HORIZONTAL 35MM FILM REEL)
+     08. YEAR IN PICTURES ON MOBILE (CENTERED POLAROID + 35MM FILM REEL)
      ------------------------------------------------------------------------ */
+  .pictures-toolbar {
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem;
+    flex-shrink: 0;
+  }
+
+  .film-roll-badge {
+    font-size: 0.62rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  .pictures-toolbar .fun-action-group {
+    flex-shrink: 0;
+    gap: 0.3rem;
+  }
+
+  .pictures-toolbar .btn-pill {
+    padding: 0.26rem 0.56rem;
+    font-size: 0.66rem;
+  }
+
   .pictures-stage-layout {
-    grid-template-columns: 1fr;
-    gap: 0.6rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.65rem;
+    width: 100%;
+  }
+
+  .polaroid-spotlight-wrap {
+    width: 100%;
+    min-width: 0;
+    align-items: center;
   }
 
   .polaroid-frame-card {
-    max-width: 340px;
-    padding: 0.55rem 0.55rem 0.8rem;
+    width: 100%;
+    max-width: min(310px, 100%);
+    margin: 0 auto;
+    padding: 0.5rem 0.5rem 0.72rem;
+    transform: rotate(-0.6deg);
   }
 
   .polaroid-photo-window {
-    height: clamp(140px, 22dvh, 195px);
+    height: clamp(135px, 21dvh, 178px);
+  }
+
+  .polaroid-caption-area {
+    padding: 0.5rem 0.2rem 0.05rem;
+  }
+
+  .polaroid-caption-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.12rem;
   }
 
   .polaroid-title {
-    font-size: 1.2rem;
+    font-size: 1.18rem;
+  }
+
+  .polaroid-location {
+    font-size: 0.58rem;
   }
 
   .polaroid-story {
-    font-size: 0.76rem;
+    font-size: 0.74rem;
+    line-height: 1.32;
   }
 
-  /* Horizontal 35mm Filmstrip Reel on Mobile (Handles 6 to 30+ Photos Seamlessly!) */
   .filmstrip-contact-sheet {
-    padding: 0.5rem 0.65rem;
-    gap: 0.38rem;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0.45rem 0.55rem;
+    gap: 0.32rem;
   }
 
   .contact-sheet-grid {
     display: flex;
+    width: 100%;
+    min-width: 0;
     overflow-x: auto;
     overflow-y: hidden;
     scroll-snap-type: x mandatory;
-    gap: 0.5rem;
+    gap: 0.45rem;
     max-height: none;
     padding-bottom: 2px;
     -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
   }
 
   .contact-thumb-card {
-    flex: 0 0 88px;
-    height: 64px;
+    flex: 0 0 80px;
+    height: 58px;
     scroll-snap-align: start;
   }
 
   /* ------------------------------------------------------------------------
-     09. YEAR IN SUMMARY ON MOBILE (CLOSING LETTER + LP BACK-COVER)
+     09. YEAR IN SUMMARY ON MOBILE (CALM 2-TAB VIEW: CLOSING NOTE | TRACKLIST)
      ------------------------------------------------------------------------ */
+  #section-summary .section-subtitle {
+    display: none;
+  }
+
+  .summary-mobile-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.22rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--sec-border);
+    width: 100%;
+    flex-shrink: 0;
+  }
+
+  .summary-mobile-tab {
+    flex: 1;
+    padding: 0.36rem 0.65rem;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: var(--sec-muted);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .summary-mobile-tab.active {
+    background: var(--sec-accent);
+    color: #111;
+    font-weight: 700;
+  }
+
   .summary-grid {
-    grid-template-columns: 1fr;
-    gap: 0.85rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.8rem;
+    width: 100%;
     padding-bottom: 0.5rem;
   }
 
+  .summary-closing-box,
+  .summary-letter-card,
+  .summary-backcover-card {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    padding-right: 0;
+  }
+
+  /* Show ONLY the active tab on mobile so the closing screen feels calm & uncluttered */
+  .summary-grid[data-mobile-tab="letter"] .summary-backcover-card {
+    display: none;
+  }
+
+  .summary-grid[data-mobile-tab="tracklist"] .summary-closing-box {
+    display: none;
+  }
+
+  .summary-letter-card {
+    gap: 0.55rem;
+  }
+
   .summary-letter-headline {
-    font-size: 1.65rem;
+    font-size: 1.75rem;
+    line-height: 1.04;
   }
 
   .summary-letter-body {
-    font-size: 0.82rem;
-    line-height: 1.45;
+    font-size: 0.84rem;
+    line-height: 1.5;
+  }
+
+  .summary-word-block {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+    padding-top: 0.65rem;
   }
 
   .word-block-serif {
-    font-size: 1.5rem;
+    font-size: 1.85rem;
+  }
+
+  .summary-cta-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    width: 100%;
+  }
+
+  .summary-cta-row .btn-drop-needle {
+    grid-column: 1 / -1;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .summary-cta-row .btn-explore-chapters {
+    width: 100%;
+    justify-content: center;
+    padding: 0.52rem 0.65rem;
+    font-size: 0.76rem;
   }
 
   .summary-backcover-card {
-    padding: 0.8rem 0.95rem;
+    padding: 0.78rem 0.85rem;
   }
 
   .receipt-tracklist {
@@ -4684,72 +6243,105 @@ body.is-audio-playing .vinyl-floating-notes {
 
   .sleeve-track-row {
     font-size: 0.72rem;
-    padding: 0.2rem 0.25rem;
+    padding: 0.28rem 0.2rem;
+    gap: 0.35rem;
+    min-width: 0;
   }
 
-  .sleeve-track-song {
-    font-size: 0.82rem;
-    max-width: 44vw;
+  .sleeve-track-chapter {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
+  .sleeve-track-dots {
+    display: none;
+  }
+
+  .sleeve-track-song {
+    font-size: 0.78rem;
+    margin-left: auto;
+    max-width: 44%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sleeve-track-time {
+    display: none;
+  }
+
   /* ------------------------------------------------------------------------
-     BOTTOM CONTROLS & FLOATING VINYL DISC ON MOBILE
+     BOTTOM CONTROLS & FLOATING VINYL DISC ON MOBILE (CLEAN, NO COLLISION)
      ------------------------------------------------------------------------ */
   .stage-nav-controls {
-    bottom: 0.65rem;
-    left: 0.75rem;
-    gap: 0.4rem;
+    bottom: 0.7rem;
+    left: 0.85rem;
+    gap: 0.38rem;
   }
 
   .stage-nav-btn {
-    padding: 0.42rem 0.78rem;
+    padding: 0.44rem 0.76rem;
     font-size: 0.72rem;
+  }
+
+  #prev-section-btn .nav-label {
+    display: none;
+  }
+
+  #prev-section-btn {
+    padding: 0.44rem 0.62rem;
   }
 
   .floating-disc-Dock {
     bottom: 0.55rem;
-    right: 0.75rem;
+    right: 1.05rem;
   }
 
   .floating-vinyl-btn {
-    width: 60px;
-    height: 60px;
+    width: 54px;
+    height: 54px;
   }
 
   .vinyl-progress-svg {
-    width: 68px;
-    height: 68px;
+    width: 62px;
+    height: 62px;
   }
 
   .vinyl-disc-body {
-    width: 56px;
-    height: 56px;
+    width: 50px;
+    height: 50px;
   }
 
   .vinyl-center-label {
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
+  }
+
+  .vinyl-tonearm {
+    top: 3px;
+    right: 1px;
+    width: 17px;
+    height: 21px;
+    transform: rotate(-16deg);
   }
 
   .disc-track-toast {
-    right: 68px;
-    bottom: 10px;
-    font-size: 0.66rem;
-    padding: 0.32rem 0.65rem;
-    max-width: 56vw;
+    right: 64px;
+    bottom: 9px;
+    font-size: 0.64rem;
+    padding: 0.3rem 0.6rem;
+    max-width: 54vw;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   .disc-popover-card {
-    bottom: 72px;
+    bottom: 66px;
     right: 0;
-    width: min(348px, calc(100dvw - 1.5rem));
-    max-height: calc(100dvh - 180px);
+    width: min(340px, calc(100dvw - 1.7rem));
+    max-height: calc(100dvh - 150px);
     overflow-y: auto;
-    padding: 0.9rem;
-    gap: 0.6rem;
+    padding: 0.88rem;
+    gap: 0.58rem;
   }
 }

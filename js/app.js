@@ -4,6 +4,7 @@
 
 import { DEFAULT_MUSIKA_CONFIG } from "./config.js";
 import { MusikaAudioEngine } from "./audio-engine.js";
+import { renderSnapshotPoster } from "./snapshot-card.js?v=2";
 
 const STORAGE_KEY = "musika_custom_config_v16";
 const AUTH_TOKEN_KEY = "musika_auth_token_v1";
@@ -83,12 +84,24 @@ class MusikaApp {
 
     // Interactive sub-states
     this.activeGoalFilter = "all";
+    this.activeGoalPage = 0;
     this.activeLearningTab = "skills";
+    this.activeLearningPage = 0;
+    this.activeSummaryMobileTab = "letter"; // 'letter' | 'tracklist' (used on mobile <= 860px)
+    this.customSectionPages = {}; // { [sectionId]: pageIndex }
+    this.activeMusicView = "rotation"; // 'rotation' | 'artists' | 'dna'
+    this.activeArtistCardIndex = 0;
+    this.isArtistCardFlipped = false;
     this.activeProjectIndex = 0;
     this.activePictureIndex = 0;
     this.funStreamPaused = false;
     this.isDiscPopoverOpen = false;
     this.toastTimer = null;
+
+    // Year-in-Review Snapshot Poster Studio state
+    this.snapshotMode = "chapter"; // 'chapter' | 'recap' | 'foil-highlight' | 'year-stats'
+    this.snapshotPalette = "lime"; // 'lime' | 'periwinkle' | 'coral' | 'chapter'
+    this.artworkUrlCache = new Map();
 
     this._cacheDOM();
     this._buildEqualizerBars();
@@ -315,12 +328,28 @@ class MusikaApp {
 
   _cacheDOM() {
     this.stageEl = document.getElementById("musika-stage");
+    this.chromaticAuraEl = document.getElementById("chromatic-aura-backdrop");
     this.topbarTitleEl = document.getElementById("topbar-title");
     this.tracklistNavEl = document.getElementById("tracklist-nav");
     this.chapterPillEl = document.getElementById("topbar-chapter-pill");
     this.prevBtn = document.getElementById("prev-section-btn");
     this.nextBtn = document.getElementById("next-section-btn");
     this.nextTeaserEl = document.getElementById("next-track-teaser");
+    this.openSnapshotBtn = document.getElementById("open-snapshot-btn");
+
+    // Wrapped Snapshot Poster Modal DOM
+    this.snapshotModal = document.getElementById("snapshot-modal");
+    this.snapshotCanvas = document.getElementById("snapshot-poster-canvas");
+    this.closeSnapshotModalBtn = document.getElementById("close-snapshot-modal-btn");
+    this.snapshotDownloadBtn = document.getElementById("snapshot-download-btn");
+    this.snapshotCopyLinkBtn = document.getElementById("snapshot-copy-link-btn");
+
+    // Mobile Chapters & Account Sheet DOM
+    this.mobileMenuBtn = document.getElementById("mobile-menu-btn");
+    this.mobileMenuSheet = document.getElementById("mobile-menu-sheet");
+    this.closeMobileSheetBtn = document.getElementById("close-mobile-sheet-btn");
+    this.mobileSheetActionsEl = document.getElementById("mobile-sheet-actions");
+    this.mobileSheetChaptersEl = document.getElementById("mobile-sheet-chapters");
 
     // Multi-User Auth & Owner Controls in Topbar
     this.ownerModePill = document.getElementById("owner-mode-pill");
@@ -515,7 +544,9 @@ class MusikaApp {
           <p class="section-subtitle">${sec.subtitle}</p>
         </div>
         <button class="section-soundtrack-pill js-open-disc-popover" type="button" title="Click to inspect section soundtrack">
-          <span class="soundtrack-eq-dot"></span>
+          <span class="micro-eq-bars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </span>
           <span>${sec.track.title} — <strong>${sec.track.artist}</strong></span>
         </button>
       </div>
@@ -631,14 +662,43 @@ class MusikaApp {
   }
 
   /* --------------------------------------------------------------------------
-     02. YEAR IN GOALS SECTION (EDITORIAL FIELD LEDGER & STAMPED INDEX CARDS)
+     02. YEAR IN GOALS SECTION (EDITORIAL FIELD LEDGER WITH AUTO PAGINATION)
      -------------------------------------------------------------------------- */
+  _renderLedgerPagination(kind, page, totalPages, startIdx, endIdx, totalItems, sectionId = "") {
+    if (totalPages <= 1) return "";
+    const pagesHtml = Array.from({ length: totalPages }, (_, idx) => {
+      return `<button class="ledger-page-num ${idx === page ? "active" : ""}" data-ledger-kind="${kind}" data-ledger-sec="${this._escapeAttr(sectionId)}" data-ledger-page="${idx}" type="button">${String(idx + 1).padStart(2, "0")}</button>`;
+    }).join("");
+
+    return `
+      <div class="ledger-pagination-bar" role="navigation" aria-label="Ledger pages">
+        <span class="ledger-page-meta">
+          SHOWING ${String(startIdx + 1).padStart(2, "0")}–${String(endIdx).padStart(2, "0")} OF ${String(totalItems).padStart(2, "0")}
+        </span>
+        <div class="ledger-page-controls">
+          <button class="ledger-page-btn" data-ledger-kind="${kind}" data-ledger-sec="${this._escapeAttr(sectionId)}" data-ledger-page="${page - 1}" type="button" ${page <= 0 ? "disabled" : ""}>← Prev</button>
+          <div class="ledger-page-dots">${pagesHtml}</div>
+          <button class="ledger-page-btn" data-ledger-kind="${kind}" data-ledger-sec="${this._escapeAttr(sectionId)}" data-ledger-page="${page + 1}" type="button" ${page >= totalPages - 1 ? "disabled" : ""}>Next →</button>
+        </div>
+      </div>
+    `;
+  }
+
   _renderGoalsSection(sec) {
     const goals = sec.content.goals || [];
     const filtered =
       this.activeGoalFilter === "all"
         ? goals
         : goals.filter((g) => g.status === this.activeGoalFilter);
+
+    const perPage = 6;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+    if (this.activeGoalPage >= totalPages) this.activeGoalPage = totalPages - 1;
+    if (this.activeGoalPage < 0) this.activeGoalPage = 0;
+
+    const startIdx = this.activeGoalPage * perPage;
+    const pageItems = filtered.slice(startIdx, startIdx + perPage);
+    const endIdx = startIdx + pageItems.length;
 
     return `
       <div class="goals-toolbar">
@@ -663,13 +723,13 @@ class MusikaApp {
       </div>
 
       <div class="goals-ledger-grid">
-        ${filtered
+        ${pageItems
           .map(
             (g, i) => `
           <article class="goal-ledger-card">
             <div class="goal-ledger-top">
               <div class="goal-ledger-index-group">
-                <span class="goal-ledger-num">${g.index || String(i + 1).padStart(2, "0")}</span>
+                <span class="goal-ledger-num">${g.index || String(startIdx + i + 1).padStart(2, "0")}</span>
                 <span class="goal-ledger-cat">${g.category} • ${g.month}</span>
               </div>
               <span class="goal-ink-stamp stamp-${g.status}">${g.statusLabel}</span>
@@ -681,23 +741,333 @@ class MusikaApp {
           )
           .join("")}
       </div>
+
+      ${this._renderLedgerPagination("goals", this.activeGoalPage, totalPages, startIdx, endIdx, filtered.length)}
     `;
   }
 
   /* --------------------------------------------------------------------------
-     03. YEAR IN MUSIC SECTION (TYPOGRAPHIC J-CARD POSTER & VINYL TRACKLIST)
+     03. YEAR IN MUSIC SECTION (WRAPPED STUDIO: HEAVY ROTATION + FOIL DECK + SOUND DNA)
      -------------------------------------------------------------------------- */
+  _getMusicEnrichedContent(sec) {
+    const c = sec.content || {};
+    const defaultMusic = DEFAULT_MUSIKA_CONFIG.sections.find((s) => s.type === "music")?.content || {};
+    const topTracks = c.topTracks || defaultMusic.topTracks || [];
+
+    // Backward-compatible Artist Foil Cards: derive from topArtists if older user config lacks topArtistCards
+    let artistCards = c.topArtistCards;
+    if (!Array.isArray(artistCards) || !artistCards.length) {
+      const names = (c.topArtists && c.topArtists.length ? c.topArtists : defaultMusic.topArtists || []).slice(0, 5);
+      const ordinals = ["1ST TOP ARTIST", "2ND TOP ARTIST", "3RD TOP ARTIST", "4TH TOP ARTIST", "5TH TOP ARTIST"];
+      const pcts = ["0.1%", "0.5%", "0.5%", "0.8%", "1%"];
+      const serials = ["802", "724", "786", "783", "718"];
+      const mins = ["4,820 min", "3,410 min", "2,980 min", "2,190 min", "1,640 min"];
+      artistCards = names.map((name, i) => {
+        const matchedTrack = topTracks.find((t) =>
+          String(t.artist || "").toLowerCase().includes(String(name).toLowerCase())
+        );
+        return {
+          rank: i + 1,
+          rankLabel: ordinals[i] || `#${i + 1} ARTIST`,
+          name,
+          topFanPct: pcts[i] || "1%",
+          minutes: mins[i] || "1,200 min",
+          serial: serials[i] || String(700 + i * 17),
+          finish: i % 2 === 1 ? "obsidian" : "iridescent",
+          topSong: matchedTrack?.title || sec.track?.title || "",
+          searchQuery: matchedTrack?.searchQuery || `${name} ${matchedTrack?.title || ""}`.trim(),
+          youtubeId: matchedTrack?.youtubeId || "",
+          startSec: matchedTrack?.startSec || 45,
+          note: `One of the defining voices in your ${this.config.meta?.year || "2026"} rotation.`
+        };
+      });
+    }
+
+    const soundDna = {
+      ...(defaultMusic.soundDna || {}),
+      ...(c.soundDna || {})
+    };
+    if (!Array.isArray(soundDna.topGenres) || !soundDna.topGenres.length) {
+      soundDna.topGenres = defaultMusic.soundDna?.topGenres || ["Folk Pop", "Alt-Pop", "UK Rap", "Indie Folk"];
+    }
+
+    return {
+      stats: c.stats || defaultMusic.stats || [],
+      topTracks,
+      topArtists: c.topArtists || artistCards.map((a) => a.name),
+      artistCards,
+      soundDna
+    };
+  }
+
+  _hydrateMusicArtwork(sec) {
+    if (!sec || sec.type !== "music") return;
+    const { topTracks, artistCards } = this._getMusicEnrichedContent(sec);
+    const queries = new Map();
+    topTracks.forEach((t) => {
+      if (t.searchQuery) queries.set(t.searchQuery, { title: t.title, artist: t.artist, searchQuery: t.searchQuery });
+    });
+    artistCards.forEach((a) => {
+      if (a.searchQuery) queries.set(a.searchQuery, { title: a.topSong || a.name, artist: a.name, searchQuery: a.searchQuery });
+    });
+
+    queries.forEach(async (trackObj, key) => {
+      if (this.artworkUrlCache.has(key)) return;
+      this.artworkUrlCache.set(key, ""); // mark in-flight
+      try {
+        const meta = await this.audio.resolveItunesTrack(trackObj);
+        if (meta && meta.artworkUrl) {
+          this.artworkUrlCache.set(key, meta.artworkUrl);
+          // Patch any rendered image tags waiting for this artwork without disrupting animations
+          document.querySelectorAll(`[data-art-query="${CSS.escape(key)}"]`).forEach((imgEl) => {
+            imgEl.src = meta.artworkUrl;
+            imgEl.hidden = false;
+            const fallback = imgEl.parentElement?.querySelector(".art-fallback-glyph");
+            if (fallback) fallback.hidden = true;
+          });
+        }
+      } catch (e) {}
+    });
+  }
+
   _renderMusicSection(sec) {
-    const c = sec.content;
+    const { stats, topTracks, topArtists, artistCards, soundDna } = this._getMusicEnrichedContent(sec);
+    const year = this.config.meta?.year || "2026";
+
+    if (this.activeArtistCardIndex >= artistCards.length) {
+      this.activeArtistCardIndex = 0;
+    }
+
+    // Trigger non-blocking iTunes artwork enrichment
+    setTimeout(() => this._hydrateMusicArtwork(sec), 60);
+
+    const tabsHtml = `
+      <div class="music-wrapped-bar">
+        <div class="music-mode-tabs" role="tablist" aria-label="Year in Music views">
+          <button class="music-mode-tab ${this.activeMusicView === "rotation" ? "active" : ""}" data-music-view="rotation" type="button">
+            <span>01</span> Heavy Rotation
+          </button>
+          <button class="music-mode-tab ${this.activeMusicView === "artists" ? "active" : ""}" data-music-view="artists" type="button">
+            <span>02</span> Artist Foil Deck
+          </button>
+          <button class="music-mode-tab ${this.activeMusicView === "dna" ? "active" : ""}" data-music-view="dna" type="button">
+            <span>03</span> Sound DNA
+          </button>
+        </div>
+        <button class="music-share-mini-btn js-open-snapshot" data-snap-preset="chapter" type="button" title="Export a Year-in-Review story card for this chapter">
+          ✦ Share Card
+        </button>
+      </div>
+    `;
+
+    // VIEW 2: COLLECTIBLE HOLOGRAPHIC ARTIST FOIL DECK (WRAPPED 2026 SIGNATURE)
+    if (this.activeMusicView === "artists") {
+      const card = artistCards[this.activeArtistCardIndex] || artistCards[0];
+      const cachedArt = this.artworkUrlCache.get(card.searchQuery) || "";
+      const isObsidian = card.finish === "obsidian";
+
+      return `
+        ${tabsHtml}
+        <div class="foil-deck-stage-grid">
+          <div class="foil-deck-interactive-col">
+            <div class="foil-deck-stack" data-active-rank="${card.rank}">
+              <div class="foil-stack-ghost foil-stack-ghost-2" aria-hidden="true"></div>
+              <div class="foil-stack-ghost foil-stack-ghost-1" aria-hidden="true"></div>
+
+              ${
+                card.rank === 1
+                  ? `<span class="foil-sparkle foil-sparkle-tl" aria-hidden="true">✦</span>
+                     <span class="foil-sparkle foil-sparkle-tr" aria-hidden="true">✦</span>
+                     <span class="foil-sparkle foil-sparkle-br" aria-hidden="true">✦</span>`
+                  : ""
+              }
+
+              <div class="foil-card-perspective" id="active-foil-card-wrap">
+                <div class="foil-card-3d ${isObsidian ? "foil-obsidian" : "foil-iridescent"} ${this.isArtistCardFlipped ? "is-flipped" : ""}" id="active-foil-card" role="button" tabindex="0" aria-label="Tap to flip ${card.name} collectible card">
+                  <!-- FRONT FACE -->
+                  <div class="foil-card-face foil-card-front">
+                    <div class="foil-glitter-layer" aria-hidden="true"></div>
+                    <div class="foil-sheen-layer" aria-hidden="true"></div>
+
+                    <div class="foil-card-main">
+                      <div class="foil-medallion-ring">
+                        <img
+                          class="foil-medallion-img"
+                          data-art-query="${this._escapeAttr(card.searchQuery || "")}"
+                          src="${this._escapeAttr(cachedArt)}"
+                          alt="${this._escapeAttr(card.name)}"
+                          ${cachedArt ? "" : "hidden"}
+                        />
+                        <div class="art-fallback-glyph foil-medallion-fallback" ${cachedArt ? "hidden" : ""}>
+                          <span>#${card.rank}</span>
+                          <small>${this._escapeAttr((card.name || "M").slice(0, 2).toUpperCase())}</small>
+                        </div>
+                      </div>
+
+                      <div class="foil-artist-name">${card.name}</div>
+
+                      <div class="foil-divider"></div>
+                      <div class="foil-stats-footer">
+                        <div class="foil-stat-cell">
+                          <span class="foil-stat-k">TOP FAN %</span>
+                          <strong class="foil-stat-v">${card.topFanPct || "0.5%"}</strong>
+                        </div>
+                        <div class="foil-stat-cell">
+                          <span class="foil-stat-k">TIME LISTENED</span>
+                          <strong class="foil-stat-v">${card.minutes || "2,400 min"}</strong>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="foil-card-spine">
+                      <div class="foil-spine-brand">
+                        <span class="foil-spine-dot"></span>
+                        <span>${year} MUSIKA</span>
+                      </div>
+                      <span class="foil-spine-rank">${card.rankLabel || `#${card.rank} ARTIST`}</span>
+                      <span class="foil-spine-serial">${card.serial || "802"}</span>
+                    </div>
+                  </div>
+
+                  <!-- BACK FACE (LINER NOTES & AUDIO CUE) -->
+                  <div class="foil-card-face foil-card-back">
+                    <div class="foil-back-top">
+                      <span class="foil-back-eyebrow">${card.rankLabel || `TOP ARTIST #${card.rank}`}</span>
+                      <span class="foil-back-serial">CAT. #${card.serial || "802"}</span>
+                    </div>
+                    <h3 class="foil-back-artist">${card.name}</h3>
+                    <p class="foil-back-note">“${card.note || "Defined the soundtrack of this year."}”</p>
+                    <div class="foil-back-meta">
+                      <div>
+                        <span>SIGNATURE TRACK</span>
+                        <strong>${card.topSong || "Heavy Rotation"}</strong>
+                      </div>
+                      <div>
+                        <span>LISTENING SHARE</span>
+                        <strong>Top ${card.topFanPct || "0.5%"} • ${card.minutes || "2,400 min"}</strong>
+                      </div>
+                    </div>
+                    <button
+                      class="foil-back-spin-btn"
+                      data-foil-spin="true"
+                      data-preview-query="${this._escapeAttr(card.searchQuery || "")}"
+                      data-preview-yt="${this._escapeAttr(card.youtubeId || "")}"
+                      data-preview-start="${card.startSec || 45}"
+                      data-preview-title="${this._escapeAttr(card.topSong || card.name)}"
+                      data-preview-artist="${this._escapeAttr(card.name)}"
+                      type="button"
+                    >
+                      ▶ Spin “${card.topSong || card.name}”
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="foil-gesture-hint">Click card to flip • Use deck switcher to deal next</div>
+          </div>
+
+          <div class="foil-deck-info-col">
+            <div class="foil-rank-eyebrow">COLLECTIBLE FOIL DECK • #${card.rank} OF 0${artistCards.length}</div>
+            <h2 class="foil-side-headline">${card.name}</h2>
+            <p class="foil-side-copy">${card.note || `Spent ${card.minutes} spinning ${card.name} this year.`}</p>
+
+            <div class="foil-deck-selector-list">
+              ${artistCards
+                .map(
+                  (a, idx) => `
+                <button class="foil-roster-row ${idx === this.activeArtistCardIndex ? "active" : ""}" data-artist-card-idx="${idx}" type="button">
+                  <span class="foil-roster-num">#${a.rank}</span>
+                  <span class="foil-roster-name">${a.name}</span>
+                  <span class="foil-roster-pct">Top ${a.topFanPct || "1%"}</span>
+                </button>
+              `
+                )
+                .join("")}
+            </div>
+
+            <div class="foil-deck-controls">
+              <button class="btn-pill" id="prev-foil-card-btn" type="button">← Prev Card</button>
+              <button class="btn-pill" id="flip-foil-card-btn" type="button">↻ ${this.isArtistCardFlipped ? "Show Front" : "Flip Card"}</button>
+              <button class="btn-pill" id="next-foil-card-btn" type="button" style="background:var(--sec-accent);color:#111;border-color:var(--sec-accent);">Next Card →</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // VIEW 3: SOUND DNA (LISTENING AGE + SOUND STATUS + LISTENING PLACE + FIRST SONG + TOP GENRES)
+    if (this.activeMusicView === "dna") {
+      return `
+        ${tabsHtml}
+        <div class="sound-dna-grid">
+          <div class="dna-hero-age-card">
+            <span class="dna-eyebrow">MY LISTENING AGE</span>
+            <div class="dna-big-age">${soundDna.listeningAge || "64"}</div>
+            <p class="dna-sub-note">${soundDna.listeningAgeNote || ""}</p>
+            <div class="dna-first-song-strip">
+              <span class="dna-eyebrow">FIRST SONG OF ${year}</span>
+              <strong>${soundDna.firstSongTitle || "Youth"} <em>— ${soundDna.firstSongArtist || "Glass Animals"}</em></strong>
+              <small>${soundDna.firstSongTime || "On 1 January"}</small>
+            </div>
+          </div>
+
+          <div class="dna-identity-col">
+            <div class="dna-status-card">
+              <div class="dna-status-emblem" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="11" width="16" height="10" rx="4"/>
+                  <path d="M8 11V7a4 4 0 0 1 7.6-1.7"/>
+                  <circle cx="12" cy="16" r="1.4" fill="currentColor"/>
+                </svg>
+              </div>
+              <div>
+                <span class="dna-eyebrow">MY SOUND STATUS</span>
+                <h3 class="dna-card-title">${soundDna.soundStatus || "Open Relationship"}</h3>
+                <p class="dna-sub-note">${soundDna.soundStatusNote || ""}</p>
+              </div>
+            </div>
+
+            <div class="dna-place-card">
+              <span class="dna-eyebrow">MY LISTENING PLACE</span>
+              <h3 class="dna-card-title">${soundDna.listeningPlace || "A coastal train at dusk"}</h3>
+              <p class="dna-sub-note">${soundDna.listeningPlaceNote || ""}</p>
+            </div>
+          </div>
+
+          <div class="dna-genres-card">
+            <div class="dna-genres-head">
+              <span class="dna-eyebrow">MY TOP GENRES</span>
+              <span class="dna-genre-count">${(soundDna.topGenres || []).length} ROTATIONS</span>
+            </div>
+            <div class="dna-genres-list">
+              ${(soundDna.topGenres || [])
+                .slice(0, 5)
+                .map(
+                  (genre, idx) => `
+                <div class="dna-genre-row">
+                  <span class="dna-genre-rank">${idx + 1}</span>
+                  <strong class="dna-genre-name">${genre}</strong>
+                </div>
+              `
+                )
+                .join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // VIEW 1 (DEFAULT): HEAVY ROTATION (ENHANCED J-CARD + ALBUM THUMBNAILS + MICRO-STORIES)
     return `
+      ${tabsHtml}
       <div class="music-stage-layout">
         <div class="music-poster-column">
           <div class="music-poster-header">
-            <span>LISTENING LOG • ${this.config.meta?.year || "2026"}</span>
+            <span>LISTENING LOG • ${year}</span>
             <svg width="64" height="14" viewBox="0 0 64 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h8l3-5 4 10 4-8 3 6 4-3h36"/></svg>
           </div>
           <div class="music-poster-stats">
-            ${(c.stats || [])
+            ${stats
               .map(
                 (st) => `
               <div class="music-poster-row">
@@ -713,32 +1083,46 @@ class MusikaApp {
 
         <div class="music-crate-column">
           <div class="crate-header">
-            <span>HEAVY ROTATION • SIDE A / B</span>
-            <span>SELECT TRACK TO CUE</span>
+            <span>HEAVY ROTATION • TOP 5 SONGS</span>
+            <span>CLICK TRACK TO CUE</span>
           </div>
 
           <div class="crate-track-list">
-            ${(c.topTracks || [])
-              .map(
-                (t) => `
-              <div class="crate-track-row" data-preview-query="${t.searchQuery}" data-preview-yt="${t.youtubeId || ""}" data-preview-start="${t.startSec || 45}" data-preview-title="${t.title}" data-preview-artist="${t.artist}">
-                <span class="crate-rank">${t.rank}</span>
+            ${topTracks
+              .map((t, i) => {
+                const cachedArt = this.artworkUrlCache.get(t.searchQuery) || "";
+                return `
+              <div class="crate-track-row" data-preview-query="${this._escapeAttr(t.searchQuery || "")}" data-preview-yt="${this._escapeAttr(t.youtubeId || "")}" data-preview-start="${t.startSec || 45}" data-preview-title="${this._escapeAttr(t.title)}" data-preview-artist="${this._escapeAttr(t.artist)}">
+                <span class="crate-rank">${t.rank || `0${i + 1}`}</span>
+                <div class="crate-thumb-box" style="--track-tint:${t.color || "var(--sec-accent)"};">
+                  <img
+                    class="crate-thumb-img"
+                    data-art-query="${this._escapeAttr(t.searchQuery || "")}"
+                    src="${this._escapeAttr(cachedArt)}"
+                    alt="${this._escapeAttr(t.title)}"
+                    ${cachedArt ? "" : "hidden"}
+                  />
+                  <span class="art-fallback-glyph crate-thumb-glyph" ${cachedArt ? "hidden" : ""}>♪</span>
+                </div>
                 <div class="crate-song-info">
                   <strong>${t.title}</strong>
-                  <span>${t.artist}</span>
+                  <span>${t.artist}${t.storyNote ? `<em> · ${t.storyNote}</em>` : ""}</span>
                 </div>
                 <span class="crate-plays-mono">${t.plays}</span>
                 <span class="crate-play-pill">▶ Cue</span>
               </div>
-            `
-              )
+            `;
+              })
               .join("")}
           </div>
 
           <div class="top-artists-ribbon">
-            <span class="artists-ribbon-label">MOST PLAYED ARTISTS:</span>
-            ${(c.topArtists || [])
-              .map((a) => `<span class="artist-text-item">${a}</span>`)
+            <span class="artists-ribbon-label">TOP ARTISTS:</span>
+            ${topArtists
+              .map(
+                (a, idx) =>
+                  `<button class="artist-text-item artist-ribbon-btn" data-jump-artist="${idx}" type="button" title="Inspect ${this._escapeAttr(a)} Foil Card">${a}</button>`
+              )
               .join('<span class="artist-sep">/</span>')}
           </div>
         </div>
@@ -747,11 +1131,21 @@ class MusikaApp {
   }
 
   /* --------------------------------------------------------------------------
-     04. YEAR IN LEARNING SECTION (MARGIN NOTES & DOG-EARED PAGES)
+     04. YEAR IN LEARNING SECTION (MARGIN NOTES & DOG-EARED PAGES + PAGINATION)
      -------------------------------------------------------------------------- */
   _renderLearningSection(sec) {
     const tabs = sec.content.tabs || [];
     const currentTab = tabs.find((t) => t.id === this.activeLearningTab) || tabs[0];
+    const allItems = currentTab ? currentTab.items || [] : [];
+
+    const perPage = 4;
+    const totalPages = Math.max(1, Math.ceil(allItems.length / perPage));
+    if (this.activeLearningPage >= totalPages) this.activeLearningPage = totalPages - 1;
+    if (this.activeLearningPage < 0) this.activeLearningPage = 0;
+
+    const startIdx = this.activeLearningPage * perPage;
+    const pageItems = allItems.slice(startIdx, startIdx + perPage);
+    const endIdx = startIdx + pageItems.length;
 
     return `
       <div class="learning-tabs-bar">
@@ -771,13 +1165,13 @@ class MusikaApp {
       </div>
 
       <div class="learning-slips-grid">
-        ${(currentTab ? currentTab.items : [])
+        ${pageItems
           .map(
             (item, idx) => `
           <article class="learning-slip-card">
             <div class="slip-dog-ear" aria-hidden="true"></div>
             <div class="slip-meta-line">
-              <span class="slip-num">No. 0${idx + 1}</span>
+              <span class="slip-num">No. ${String(startIdx + idx + 1).padStart(2, "0")}</span>
               <span class="slip-author-tag">${item.badge}</span>
             </div>
             <h3 class="slip-title">${item.title}</h3>
@@ -787,6 +1181,8 @@ class MusikaApp {
           )
           .join("")}
       </div>
+
+      ${this._renderLedgerPagination("learning", this.activeLearningPage, totalPages, startIdx, endIdx, allItems.length)}
     `;
   }
 
@@ -1056,7 +1452,16 @@ class MusikaApp {
     `;
 
     return `
-      <div class="summary-grid">
+      <div class="summary-mobile-tabs" role="tablist" aria-label="Summary view">
+        <button class="summary-mobile-tab ${this.activeSummaryMobileTab === "letter" ? "active" : ""}" data-summary-tab="letter" type="button">
+          Closing Note
+        </button>
+        <button class="summary-mobile-tab ${this.activeSummaryMobileTab === "tracklist" ? "active" : ""}" data-summary-tab="tracklist" type="button">
+          Full Tracklist (${this.config.sections.length})
+        </button>
+      </div>
+
+      <div class="summary-grid" data-mobile-tab="${this.activeSummaryMobileTab}">
         <div class="summary-closing-box">
           <div class="summary-letter-card">
             <span class="summary-letter-eyebrow">LINER NOTES • ${this.config.meta?.ownerName || "2026"}</span>
@@ -1071,21 +1476,24 @@ class MusikaApp {
             </div>
           </div>
 
-          <div style="display:flex;flex-wrap:wrap;gap:0.65rem;">
+          <div class="summary-cta-row">
             ${
               this.isOwnerEditing
                 ? `<button class="btn-drop-needle" id="summary-add-section-btn" type="button" style="background:var(--sec-accent);color:#111;">
-                    <span>＋ Add Chapter to Record</span>
+                    <span>＋ Add Chapter</span>
                   </button>
                   <button class="btn-explore-chapters" id="summary-edit-details-btn" type="button">
-                    <span>Edit Profile & Songs</span>
+                    <span>Edit Studio</span>
                   </button>`
                 : `<button class="btn-drop-needle" id="summary-create-account-btn" type="button" style="background:var(--sec-accent);color:#111;">
-                    <span>Create Your Own Year-in-Review ↗</span>
+                    <span>Create Your Own ↗</span>
                   </button>`
             }
+            <button class="btn-explore-chapters js-open-snapshot summary-share-cta" data-snap-preset="recap" type="button">
+              <span>✦ Share Poster</span>
+            </button>
             <button class="btn-explore-chapters" id="summary-replay-btn" type="button">
-              <span>↺ Replay From Side A</span>
+              <span>↺ Replay</span>
             </button>
           </div>
         </div>
@@ -1145,16 +1553,27 @@ class MusikaApp {
       `;
     }
 
+    const perPage = 6;
+    const totalPages = Math.max(1, Math.ceil(items.length / perPage));
+    let curPage = this.customSectionPages[sec.id] || 0;
+    if (curPage >= totalPages) curPage = totalPages - 1;
+    if (curPage < 0) curPage = 0;
+    this.customSectionPages[sec.id] = curPage;
+
+    const startIdx = curPage * perPage;
+    const pageItems = items.slice(startIdx, startIdx + perPage);
+    const endIdx = startIdx + pageItems.length;
+
     return `
       <div class="goals-bento-grid">
-        ${items
+        ${pageItems
           .map(
             (item, idx) => `
           <article class="goal-card">
             <div>
               <div class="goal-card-top">
                 <span class="goal-icon-badge">✨</span>
-                <span class="goal-status-chip">0${idx + 1}</span>
+                <span class="goal-status-chip">${String(startIdx + idx + 1).padStart(2, "0")}</span>
               </div>
               <h3 class="goal-card-title" style="margin-top:0.4rem;">${item.title}</h3>
               <p class="goal-card-note" style="margin-top:0.3rem;">${item.note}</p>
@@ -1167,6 +1586,8 @@ class MusikaApp {
           )
           .join("")}
       </div>
+
+      ${this._renderLedgerPagination("custom", curPage, totalPages, startIdx, endIdx, items.length, sec.id)}
     `;
   }
 
@@ -1253,6 +1674,14 @@ class MusikaApp {
     root.style.setProperty("--sec-card-bg", theme.cardBg);
     root.style.setProperty("--sec-border", theme.borderColor);
     root.style.setProperty("--sec-vinyl", theme.vinylColor || theme.accent);
+
+    // Detect dark vs light stage for Chromatic Aura intensity
+    const hex = this._toHexColor(theme.bg, "#12101b").replace("#", "");
+    const r = parseInt(hex.slice(0, 2), 16) || 0;
+    const g = parseInt(hex.slice(2, 4), 16) || 0;
+    const b = parseInt(hex.slice(4, 6), 16) || 0;
+    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    document.body.classList.toggle("is-dark-stage", luminance < 0.45);
   }
 
   _flashTrackToast(section) {
@@ -1359,6 +1788,8 @@ class MusikaApp {
           this.picturesModal?.classList.contains("is-open") ||
           this.authModal?.classList.contains("is-open") ||
           this.resetConfirmModal?.classList.contains("is-open") ||
+          this.snapshotModal?.classList.contains("is-open") ||
+          this.mobileMenuSheet?.classList.contains("is-open") ||
           e.target.closest(".disc-popover-card")
         ) {
           return;
@@ -1408,6 +1839,8 @@ class MusikaApp {
           this.picturesModal?.classList.contains("is-open") ||
           this.authModal?.classList.contains("is-open") ||
           this.resetConfirmModal?.classList.contains("is-open") ||
+          this.snapshotModal?.classList.contains("is-open") ||
+          this.mobileMenuSheet?.classList.contains("is-open") ||
           this.touchStartTarget?.closest?.(".disc-popover-card")
         ) {
           this.touchStartY = null;
@@ -1444,6 +1877,7 @@ class MusikaApp {
 
     // 3. Keyboard Navigation
     window.addEventListener("keydown", (e) => {
+      if (!e.key) return;
       if (this.isStudioOpen) return;
       if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) {
         return;
@@ -1461,10 +1895,43 @@ class MusikaApp {
         this.audio.toggleMute();
       } else if (e.key.toLowerCase() === "d") {
         this.toggleDiscPopover();
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        const activeSec = this.config.sections[this.currentIndex];
+        const delta = e.key === "ArrowRight" ? 1 : -1;
+        if (activeSec?.type === "music" && this.activeMusicView === "artists") {
+          const { artistCards } = this._getMusicEnrichedContent(activeSec);
+          const len = artistCards.length || 1;
+          this.activeArtistCardIndex = (this.activeArtistCardIndex + delta + len) % len;
+          this.isArtistCardFlipped = false;
+          this._rerenderActiveSection();
+        } else if (activeSec?.type === "goals") {
+          const goals = activeSec.content?.goals || [];
+          const filtered =
+            this.activeGoalFilter === "all"
+              ? goals
+              : goals.filter((g) => g.status === this.activeGoalFilter);
+          const totalPages = Math.ceil(filtered.length / 6);
+          if (totalPages > 1) {
+            this.activeGoalPage = Math.max(0, Math.min(totalPages - 1, this.activeGoalPage + delta));
+            this._rerenderActiveSection();
+          }
+        } else if (activeSec?.type === "learning") {
+          const tabs = activeSec.content?.tabs || [];
+          const curTab = tabs.find((t) => t.id === this.activeLearningTab) || tabs[0];
+          const totalPages = Math.ceil((curTab?.items?.length || 0) / 4);
+          if (totalPages > 1) {
+            this.activeLearningPage = Math.max(0, Math.min(totalPages - 1, this.activeLearningPage + delta));
+            this._rerenderActiveSection();
+          }
+        }
+      } else if (e.key.toLowerCase() === "s") {
+        this._openSnapshotModal();
       } else if (e.key === "Escape") {
         this.toggleDiscPopover(false);
         this.builderModal.classList.remove("is-open");
         this.funNoteModal.classList.remove("is-open");
+        this._closeSnapshotModal();
+        this._closeMobileSheet();
       }
     });
 
@@ -1479,6 +1946,87 @@ class MusikaApp {
       if (btn) {
         this.goToSection(Number(btn.dataset.goto));
       }
+    });
+
+    // 5B. Wrapped Snapshot Poster Modal Controls
+    this.openSnapshotBtn?.addEventListener("click", () => this._openSnapshotModal());
+    this.closeSnapshotModalBtn?.addEventListener("click", () => this._closeSnapshotModal());
+    this.snapshotModal?.addEventListener("click", (e) => {
+      if (e.target === this.snapshotModal) {
+        this._closeSnapshotModal();
+      }
+    });
+
+    document.querySelectorAll("[data-snap-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        this.snapshotMode = btn.dataset.snapMode;
+        document.querySelectorAll("[data-snap-mode]").forEach((b) =>
+          b.classList.toggle("active", b === btn)
+        );
+        this._renderSnapshotPreview();
+      });
+    });
+
+    document.querySelectorAll("[data-snap-palette]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        this.snapshotPalette = btn.dataset.snapPalette;
+        document.querySelectorAll("[data-snap-palette]").forEach((b) =>
+          b.classList.toggle("active", b === btn)
+        );
+        this._renderSnapshotPreview();
+      });
+    });
+
+    this.snapshotDownloadBtn?.addEventListener("click", () => {
+      if (!this.snapshotCanvas) return;
+      const year = this.config.meta?.year || "2026";
+      const slug = (this.config.sections[this.currentIndex]?.id || "wrapped").replace(/[^a-z0-9-]/gi, "");
+      const link = document.createElement("a");
+      link.download = `year-in-review-${year}-${this.snapshotMode}-${slug}.png`;
+      link.href = this.snapshotCanvas.toDataURL("image/png");
+      link.click();
+    });
+
+    this.snapshotCopyLinkBtn?.addEventListener("click", async () => {
+      const shareUrl = window.location.href;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        this.snapshotCopyLinkBtn.textContent = "✓ Link Copied!";
+        setTimeout(() => {
+          this.snapshotCopyLinkBtn.textContent = "↗ Copy Shareable Review Link";
+        }, 2000);
+      } catch (e) {
+        prompt("Copy your Musika review link:", shareUrl);
+      }
+    });
+
+    // 5C. Mobile Chapters & Account Sheet Controls
+    this.mobileMenuBtn?.addEventListener("click", () => this._openMobileSheet());
+    this.closeMobileSheetBtn?.addEventListener("click", () => this._closeMobileSheet());
+    this.mobileMenuSheet?.addEventListener("click", (e) => {
+      if (e.target === this.mobileMenuSheet) {
+        this._closeMobileSheet();
+      }
+    });
+
+    this.mobileSheetChaptersEl?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-mobile-goto]");
+      if (btn) {
+        this._closeMobileSheet();
+        this.goToSection(Number(btn.dataset.mobileGoto));
+      }
+    });
+
+    this.mobileSheetActionsEl?.addEventListener("click", (e) => {
+      const act = e.target.closest("[data-mobile-act]")?.dataset.mobileAct;
+      if (!act) return;
+      this._closeMobileSheet();
+      if (act === "login") this.openLoginBtn?.click();
+      else if (act === "signup") this.openAuthBtn?.click();
+      else if (act === "studio") this.openStudioBtn?.click();
+      else if (act === "add-chapter") this.openBuilderBtn?.click();
+      else if (act === "share-link") this.shareReviewBtn?.click();
+      else if (act === "logout") this.logoutBtn?.click();
     });
 
     // 6. Floating Vinyl Disc & Popover Controls
@@ -1606,15 +2154,113 @@ class MusikaApp {
         return;
       }
 
-      // D. Goals Filter Pills
+      // D. Goals Filter Pills & Ledger Pagination
       const goalFilterBtn = e.target.closest("[data-goal-filter]");
       if (goalFilterBtn) {
         this.activeGoalFilter = goalFilterBtn.dataset.goalFilter;
+        this.activeGoalPage = 0;
         this._rerenderActiveSection();
         return;
       }
 
-      // E. Music Crate Track Spin Preview
+      const ledgerPageBtn = e.target.closest("[data-ledger-page]");
+      if (ledgerPageBtn && !ledgerPageBtn.disabled) {
+        const kind = ledgerPageBtn.dataset.ledgerKind;
+        const targetPage = Number(ledgerPageBtn.dataset.ledgerPage) || 0;
+        if (kind === "goals") {
+          this.activeGoalPage = targetPage;
+        } else if (kind === "learning") {
+          this.activeLearningPage = targetPage;
+        } else if (kind === "custom" && ledgerPageBtn.dataset.ledgerSec) {
+          this.customSectionPages[ledgerPageBtn.dataset.ledgerSec] = targetPage;
+        }
+        this._rerenderActiveSection();
+        return;
+      }
+
+      // E. Music Wrapped Tabs, Collectible Artist Foil Deck & Crate Track Spin Preview
+      const snapTrigger = e.target.closest(".js-open-snapshot");
+      if (snapTrigger) {
+        this._openSnapshotModal(snapTrigger.dataset.snapPreset || null);
+        return;
+      }
+
+      const musicViewBtn = e.target.closest("[data-music-view]");
+      if (musicViewBtn) {
+        this.activeMusicView = musicViewBtn.dataset.musicView;
+        this.isArtistCardFlipped = false;
+        this._rerenderActiveSection();
+        return;
+      }
+
+      const jumpArtistBtn = e.target.closest("[data-jump-artist]");
+      if (jumpArtistBtn) {
+        this.activeMusicView = "artists";
+        this.activeArtistCardIndex = Number(jumpArtistBtn.dataset.jumpArtist) || 0;
+        this.isArtistCardFlipped = false;
+        this._rerenderActiveSection();
+        return;
+      }
+
+      const foilSpinBtn = e.target.closest("[data-foil-spin]");
+      if (foilSpinBtn) {
+        e.stopPropagation();
+        const customTrack = {
+          title: foilSpinBtn.dataset.previewTitle,
+          artist: foilSpinBtn.dataset.previewArtist,
+          searchQuery: foilSpinBtn.dataset.previewQuery,
+          youtubeId: foilSpinBtn.dataset.previewYt || "",
+          startSec: Number(foilSpinBtn.dataset.previewStart) || 45,
+          story: `Signature track from ${foilSpinBtn.dataset.previewArtist}'s collectible artist foil card.`,
+          lyricQuote: ""
+        };
+        await this.audio.loadSectionTrack(customTrack, true);
+        this._updateDiscPopoverMeta(this.config.sections[this.currentIndex]);
+        this._flashTrackToast({ track: customTrack });
+        return;
+      }
+
+      const artistIdxBtn = e.target.closest("[data-artist-card-idx]");
+      if (artistIdxBtn) {
+        this.activeArtistCardIndex = Number(artistIdxBtn.dataset.artistCardIdx) || 0;
+        this.isArtistCardFlipped = false;
+        this._rerenderActiveSection();
+        return;
+      }
+
+      if (e.target.closest("#prev-foil-card-btn")) {
+        const musicSec = this.config.sections[this.currentIndex];
+        const { artistCards } = this._getMusicEnrichedContent(musicSec);
+        const len = artistCards.length || 1;
+        this.activeArtistCardIndex = (this.activeArtistCardIndex - 1 + len) % len;
+        this.isArtistCardFlipped = false;
+        this._rerenderActiveSection();
+        return;
+      }
+
+      if (e.target.closest("#next-foil-card-btn")) {
+        const musicSec = this.config.sections[this.currentIndex];
+        const { artistCards } = this._getMusicEnrichedContent(musicSec);
+        const len = artistCards.length || 1;
+        this.activeArtistCardIndex = (this.activeArtistCardIndex + 1) % len;
+        this.isArtistCardFlipped = false;
+        this._rerenderActiveSection();
+        return;
+      }
+
+      if (e.target.closest("#flip-foil-card-btn") || e.target.closest("#active-foil-card")) {
+        this.isArtistCardFlipped = !this.isArtistCardFlipped;
+        const cardEl = document.getElementById("active-foil-card");
+        const flipBtn = document.getElementById("flip-foil-card-btn");
+        if (cardEl) {
+          cardEl.classList.toggle("is-flipped", this.isArtistCardFlipped);
+        }
+        if (flipBtn) {
+          flipBtn.textContent = this.isArtistCardFlipped ? "↻ Show Front" : "↻ Flip Card";
+        }
+        return;
+      }
+
       const crateRow = e.target.closest(".crate-track-row");
       if (crateRow) {
         document.querySelectorAll(".crate-track-row").forEach((r) => r.classList.remove("is-spinning"));
@@ -1638,6 +2284,7 @@ class MusikaApp {
       const learnTabBtn = e.target.closest("[data-learning-tab]");
       if (learnTabBtn) {
         this.activeLearningTab = learnTabBtn.dataset.learningTab;
+        this.activeLearningPage = 0;
         this._rerenderActiveSection();
         return;
       }
@@ -1691,7 +2338,14 @@ class MusikaApp {
         return;
       }
 
-      // I. Summary Back-Cover Tracklist Jump or Replay
+      // I. Summary Mobile Tabs, Back-Cover Tracklist Jump or Replay
+      const summaryTabBtn = e.target.closest("[data-summary-tab]");
+      if (summaryTabBtn) {
+        this.activeSummaryMobileTab = summaryTabBtn.dataset.summaryTab;
+        this._rerenderActiveSection();
+        return;
+      }
+
       const gotoRow = e.target.closest("[data-goto]");
       if (gotoRow && gotoRow.classList.contains("sleeve-track-row")) {
         this.goToSection(Number(gotoRow.dataset.goto));
@@ -1722,6 +2376,141 @@ class MusikaApp {
         return;
       }
     };
+
+    // Interactive 3D holographic tilt & light sheen on the Collectible Artist Foil Card
+    this.stageEl.onmousemove = (e) => {
+      const wrap = e.target.closest?.("#active-foil-card-wrap");
+      if (!wrap) return;
+      const rect = wrap.getBoundingClientRect();
+      const px = (e.clientX - rect.left) / rect.width;
+      const py = (e.clientY - rect.top) / rect.height;
+      const rotY = (px - 0.5) * 16;
+      const rotX = (0.5 - py) * 14;
+      wrap.style.setProperty("--foil-tilt-x", `${rotX.toFixed(2)}deg`);
+      wrap.style.setProperty("--foil-tilt-y", `${rotY.toFixed(2)}deg`);
+      wrap.style.setProperty("--foil-sheen-x", `${(px * 100).toFixed(1)}%`);
+      wrap.style.setProperty("--foil-sheen-y", `${(py * 100).toFixed(1)}%`);
+    };
+
+    this.stageEl.onmouseleave = () => {
+      const wrap = document.getElementById("active-foil-card-wrap");
+      if (wrap) {
+        wrap.style.setProperty("--foil-tilt-x", "0deg");
+        wrap.style.setProperty("--foil-tilt-y", "0deg");
+      }
+    };
+  }
+
+  _openSnapshotModal(presetMode = null) {
+    if (!this.snapshotModal) return;
+    const activeSec = this.config.sections[this.currentIndex];
+    if (presetMode) {
+      this.snapshotMode = presetMode;
+    } else if (activeSec?.type === "summary") {
+      this.snapshotMode = "recap";
+    } else {
+      this.snapshotMode = "chapter";
+    }
+
+    document.querySelectorAll("[data-snap-mode]").forEach((b) =>
+      b.classList.toggle("active", b.dataset.snapMode === this.snapshotMode)
+    );
+    document.querySelectorAll("[data-snap-palette]").forEach((b) =>
+      b.classList.toggle("active", b.dataset.snapPalette === this.snapshotPalette)
+    );
+
+    this.snapshotModal.classList.add("is-open");
+    this.snapshotModal.setAttribute("aria-hidden", "false");
+    this._renderSnapshotPreview();
+  }
+
+  _closeSnapshotModal() {
+    if (!this.snapshotModal || !this.snapshotModal.classList.contains("is-open")) return;
+    if (this.snapshotModal.contains(document.activeElement)) {
+      document.activeElement.blur();
+      this.openSnapshotBtn?.focus?.();
+    }
+    this.snapshotModal.classList.remove("is-open");
+    this.snapshotModal.setAttribute("aria-hidden", "true");
+  }
+
+  _openMobileSheet() {
+    if (!this.mobileMenuSheet) return;
+    if (this.mobileSheetActionsEl) {
+      if (this.isOwnerEditing) {
+        this.mobileSheetActionsEl.innerHTML = `
+          <button class="mobile-sheet-btn mobile-sheet-btn-primary" data-mobile-act="studio" type="button">Edit Review Studio</button>
+          <button class="mobile-sheet-btn" data-mobile-act="add-chapter" type="button">＋ Add Chapter</button>
+          <button class="mobile-sheet-btn" data-mobile-act="share-link" type="button">Share Link ↗</button>
+          <button class="mobile-sheet-btn" data-mobile-act="logout" type="button">Sign Out</button>
+        `;
+      } else if (this.currentUser) {
+        this.mobileSheetActionsEl.innerHTML = `
+          <button class="mobile-sheet-btn mobile-sheet-btn-primary" data-mobile-act="signup" type="button">${this.openAuthBtnLabel?.textContent || "My Musika ↗"}</button>
+          <button class="mobile-sheet-btn" data-mobile-act="logout" type="button">Sign Out</button>
+        `;
+      } else {
+        this.mobileSheetActionsEl.innerHTML = `
+          <button class="mobile-sheet-btn" data-mobile-act="login" type="button">Sign In</button>
+          <button class="mobile-sheet-btn mobile-sheet-btn-primary" data-mobile-act="signup" type="button">Create Your Own ↗</button>
+        `;
+      }
+    }
+
+    if (this.mobileSheetChaptersEl) {
+      this.mobileSheetChaptersEl.innerHTML = this.config.sections
+        .map(
+          (sec, idx) => `
+          <button class="mobile-chapter-row ${idx === this.currentIndex ? "active" : ""}" data-mobile-goto="${idx}" type="button">
+            <span class="mobile-chapter-num">${sec.number}</span>
+            <span class="mobile-chapter-meta">
+              <strong>${sec.title}</strong>
+              <small>♪ ${sec.track?.title || ""} — ${sec.track?.artist || ""}</small>
+            </span>
+          </button>
+        `
+        )
+        .join("");
+    }
+
+    this.mobileMenuSheet.classList.add("is-open");
+    this.mobileMenuSheet.setAttribute("aria-hidden", "false");
+    this.mobileMenuBtn?.setAttribute("aria-expanded", "true");
+  }
+
+  _closeMobileSheet() {
+    if (!this.mobileMenuSheet || !this.mobileMenuSheet.classList.contains("is-open")) return;
+    if (this.mobileMenuSheet.contains(document.activeElement)) {
+      document.activeElement.blur();
+      this.mobileMenuBtn?.focus?.();
+    }
+    this.mobileMenuSheet.classList.remove("is-open");
+    this.mobileMenuSheet.setAttribute("aria-hidden", "true");
+    this.mobileMenuBtn?.setAttribute("aria-expanded", "false");
+  }
+
+  async _renderSnapshotPreview() {
+    if (!this.snapshotCanvas) return;
+    const activeSec = this.config.sections[this.currentIndex];
+    const musicSec = this.config.sections.find((s) => s.type === "music");
+    if (musicSec) {
+      this._hydrateMusicArtwork(musicSec);
+    }
+    // Wait briefly for Google Fonts so canvas renders Instrument Serif & Plus Jakarta Sans sharply
+    try {
+      await document.fonts?.ready;
+    } catch (e) {}
+
+    await renderSnapshotPoster(this.snapshotCanvas, {
+      config: this.config,
+      section: activeSec,
+      mode: this.snapshotMode,
+      palette: this.snapshotPalette,
+      activeProjectIndex: this.activeProjectIndex,
+      activePictureIndex: this.activePictureIndex,
+      activeLearningTab: this.activeLearningTab,
+      artworkMap: this.artworkUrlCache
+    });
   }
 
   _rerenderActiveSection() {
@@ -3259,6 +4048,58 @@ class MusikaApp {
           <input type="text" id="st-music-artists" value="${this._escapeAttr((c.topArtists || []).join(", "))}" />
         </label>
 
+        ${(() => {
+          const dna = this._getMusicEnrichedContent(sec).soundDna;
+          return `
+        <div class="studio-subitem-card" style="margin-top:0.5rem;">
+          <div class="studio-subitem-top">
+            <span class="studio-subitem-label">WRAPPED SOUND DNA • LISTENING IDENTITY</span>
+          </div>
+          <div class="form-grid-3">
+            <label class="form-field">
+              <span>Listening Age</span>
+              <input type="text" id="st-dna-age" class="studio-bold-input" value="${this._escapeAttr(dna.listeningAge || "64")}" placeholder="e.g. 77" />
+            </label>
+            <label class="form-field">
+              <span>Sound Status</span>
+              <input type="text" id="st-dna-status" value="${this._escapeAttr(dna.soundStatus || "")}" placeholder="e.g. Open Relationship" />
+            </label>
+            <label class="form-field">
+              <span>Listening Place</span>
+              <input type="text" id="st-dna-place" value="${this._escapeAttr(dna.listeningPlace || "")}" placeholder="e.g. A boat between some islands" />
+            </label>
+          </div>
+          <div class="form-grid-2">
+            <label class="form-field">
+              <span>Listening Age Punchline</span>
+              <input type="text" id="st-dna-age-note" value="${this._escapeAttr(dna.listeningAgeNote || "")}" />
+            </label>
+            <label class="form-field">
+              <span>Sound Status Note</span>
+              <input type="text" id="st-dna-status-note" value="${this._escapeAttr(dna.soundStatusNote || "")}" />
+            </label>
+          </div>
+          <div class="form-grid-3">
+            <label class="form-field">
+              <span>First Song of the Year</span>
+              <input type="text" id="st-dna-first-song" value="${this._escapeAttr(dna.firstSongTitle || "")}" />
+            </label>
+            <label class="form-field">
+              <span>First Song Artist</span>
+              <input type="text" id="st-dna-first-artist" value="${this._escapeAttr(dna.firstSongArtist || "")}" />
+            </label>
+            <label class="form-field">
+              <span>First Song Timestamp</span>
+              <input type="text" id="st-dna-first-time" value="${this._escapeAttr(dna.firstSongTime || "")}" placeholder="On 1 January at 07:51" />
+            </label>
+          </div>
+          <label class="form-field">
+            <span>Top 5 Genres (Comma-separated)</span>
+            <input type="text" id="st-dna-genres" value="${this._escapeAttr((dna.topGenres || []).join(", "))}" />
+          </label>
+        </div>`;
+        })()}
+
         <div class="studio-visual-cards-grid">
           ${tracks
             .map(
@@ -4007,6 +4848,46 @@ class MusikaApp {
       });
       document.getElementById("st-music-artists")?.addEventListener("input", (e) => {
         c.topArtists = e.target.value.split(",").map((s) => s.trim()).filter(Boolean);
+        this._markStudioDirty();
+      });
+      const ensureDna = () => {
+        if (!c.soundDna) c.soundDna = { ...this._getMusicEnrichedContent(sec).soundDna };
+        return c.soundDna;
+      };
+      document.getElementById("st-dna-age")?.addEventListener("input", (e) => {
+        ensureDna().listeningAge = e.target.value;
+        this._markStudioDirty();
+      });
+      document.getElementById("st-dna-age-note")?.addEventListener("input", (e) => {
+        ensureDna().listeningAgeNote = e.target.value;
+        this._markStudioDirty();
+      });
+      document.getElementById("st-dna-status")?.addEventListener("input", (e) => {
+        ensureDna().soundStatus = e.target.value;
+        this._markStudioDirty();
+      });
+      document.getElementById("st-dna-status-note")?.addEventListener("input", (e) => {
+        ensureDna().soundStatusNote = e.target.value;
+        this._markStudioDirty();
+      });
+      document.getElementById("st-dna-place")?.addEventListener("input", (e) => {
+        ensureDna().listeningPlace = e.target.value;
+        this._markStudioDirty();
+      });
+      document.getElementById("st-dna-first-song")?.addEventListener("input", (e) => {
+        ensureDna().firstSongTitle = e.target.value;
+        this._markStudioDirty();
+      });
+      document.getElementById("st-dna-first-artist")?.addEventListener("input", (e) => {
+        ensureDna().firstSongArtist = e.target.value;
+        this._markStudioDirty();
+      });
+      document.getElementById("st-dna-first-time")?.addEventListener("input", (e) => {
+        ensureDna().firstSongTime = e.target.value;
+        this._markStudioDirty();
+      });
+      document.getElementById("st-dna-genres")?.addEventListener("input", (e) => {
+        ensureDna().topGenres = e.target.value.split(",").map((s) => s.trim()).filter(Boolean);
         this._markStudioDirty();
       });
       document.getElementById("st-add-crate-track-btn")?.addEventListener("click", () => {

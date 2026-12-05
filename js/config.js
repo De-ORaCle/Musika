@@ -110,9 +110,9 @@ export const DEFAULT_MUSIKA_CONFIG = {
         color: "#EFA055"
       },
       floatingProps: [
-        { kind: "stamp", label: "FIELD LEDGER ’26", x: 8, y: 18, rot: -10 },
-        { kind: "doodle-star", label: "NORTH", x: 88, y: 20, rot: 12 },
-        { kind: "tape-counter", label: "MILE 365", x: 9, y: 78, rot: 5 }
+        { kind: "stamp", label: "FIELD LEDGER ’26", x: 2.2, y: 15, rot: -8 },
+        { kind: "doodle-star", label: "NORTH", x: 89, y: 18, rot: 11 },
+        { kind: "tape-counter", label: "MILE 365", x: 2.2, y: 80, rot: 5 }
       ],
       content: {
         pullQuote: "Eleven promises kept, one still in motion, and two detours that turned out better than the original plan.",
@@ -135,7 +135,7 @@ export const DEFAULT_MUSIKA_CONFIG = {
             status: "crushed",
             statusLabel: "KEPT",
             month: "SEPT",
-            note: "1:52:14 in steady rain. My knees hated the lastthree miles, my head loved every second."
+            note: "1:52:14 in steady rain. My knees hated the last three miles, my head loved every second."
           },
           {
             id: "g3",
@@ -217,14 +217,14 @@ export const DEFAULT_MUSIKA_CONFIG = {
         color: "#C8F526"
       },
       floatingProps: [
-        { kind: "tape-counter", label: "68,420 MIN", x: 8, y: 18, rot: -9 },
-        { kind: "doodle-wave", label: "HEAVY ROTATION", x: 86, y: 20, rot: 11 },
-        { kind: "stamp", label: "SIDE A / B", x: 10, y: 78, rot: 7 }
+        { kind: "tape-counter", label: "68,420 MIN", x: 2.5, y: 12, rot: -8 },
+        { kind: "doodle-wave", label: "HEAVY ROTATION", x: 87, y: 13, rot: 10 },
+        { kind: "stamp", label: "SIDE A / B", x: 2.5, y: 84, rot: 6 }
       ],
       content: {
         stats: [
           { label: "Time With Headphones On", value: "68,420 min", sub: "Roughly 47 full days of music" },
-          { label: "Most Played Corner", value: "Alt-Pop & UK Rap", sub: "With heavy detours into indie folk" },
+          { label: "Genres Explored", value: "312 genres", sub: "Your calves must be sore from jumping around" },
           { label: "Favorite Listening Hour", value: "11:00 PM", sub: "When the house finally goes quiet" }
         ],
         topTracks: [
@@ -234,6 +234,7 @@ export const DEFAULT_MUSIKA_CONFIG = {
             artist: "Jon Bellion",
             plays: "364 plays",
             vibe: "On Repeat",
+            storyNote: "First played in February. Never skipped once all year.",
             color: "#C8F526",
             searchQuery: "Cautionary Tales Jon Bellion",
             youtubeId: "Yb5GCnT_dFA",
@@ -245,6 +246,7 @@ export const DEFAULT_MUSIKA_CONFIG = {
             artist: "Dave",
             plays: "348 plays",
             vibe: "Late Night",
+            storyNote: "Played 19 times in a single day. Variety? Overrated.",
             color: "#38BDF8",
             searchQuery: "The Boy Who Played the Harp Dave",
             youtubeId: "CNdyxgi2ZfU",
@@ -256,6 +258,7 @@ export const DEFAULT_MUSIKA_CONFIG = {
             artist: "Glass Animals",
             plays: "312 plays",
             vibe: "Golden Hour",
+            storyNote: "In July, this was your #1 — a month-long theme song.",
             color: "#E84E1B",
             searchQuery: "Youth Glass Animals",
             youtubeId: "krQ0JhNX9Iw",
@@ -267,6 +270,7 @@ export const DEFAULT_MUSIKA_CONFIG = {
             artist: "Noah Kahan",
             plays: "289 plays",
             vibe: "Long Drives",
+            storyNote: "Highway soundtrack for every twilight drive home.",
             color: "#52B788",
             searchQuery: "The View Between Villages Noah Kahan",
             youtubeId: "O53pjBjmojQ",
@@ -278,13 +282,98 @@ export const DEFAULT_MUSIKA_CONFIG = {
             artist: "Frank Sinatra",
             plays: "184 plays",
             vibe: "Finish Line",
+            storyNote: "Queued up right after every big ship and milestone.",
             color: "#F59E0B",
             searchQuery: "My Way Frank Sinatra",
             youtubeId: "6pcwq2usV7Y",
             startSec: 72
           }
         ],
-        topArtists: ["Jon Bellion", "Dave", "Glass Animals", "Noah Kahan", "brenn!", "Frank Sinatra"]
+        topArtists: ["Jon Bellion", "Dave", "Glass Animals", "Noah Kahan", "Frank Sinatra"],
+        topArtistCards: [
+          {
+            rank: 1,
+            rankLabel: "1ST TOP ARTIST",
+            name: "Jon Bellion",
+            topFanPct: "0.1%",
+            minutes: "4,820 min",
+            serial: "802",
+            finish: "iridescent",
+            topSong: "Cautionary Tales",
+            searchQuery: "Cautionary Tales Jon Bellion",
+            youtubeId: "Yb5GCnT_dFA",
+            startSec: 48,
+            note: "Pocket drums, warm synth brass, and storybook lyrics that carried every studio sprint from winter through December."
+          },
+          {
+            rank: 2,
+            rankLabel: "2ND TOP ARTIST",
+            name: "Noah Kahan",
+            topFanPct: "0.5%",
+            minutes: "3,410 min",
+            serial: "724",
+            finish: "obsidian",
+            topSong: "The View Between Villages",
+            searchQuery: "The View Between Villages Noah Kahan",
+            youtubeId: "O53pjBjmojQ",
+            startSec: 112,
+            note: "The bridge between leaving an old chapter behind and growing into the next — played on repeat on rainy evenings."
+          },
+          {
+            rank: 3,
+            rankLabel: "3RD TOP ARTIST",
+            name: "Dave",
+            topFanPct: "0.5%",
+            minutes: "2,980 min",
+            serial: "786",
+            finish: "iridescent",
+            topSong: "The Boy Who Played the Harp",
+            searchQuery: "The Boy Who Played the Harp Dave",
+            youtubeId: "CNdyxgi2ZfU",
+            startSec: 52,
+            note: "Honest penmanship and late-night clarity. The soundtrack to showing up for the people in your corner."
+          },
+          {
+            rank: 4,
+            rankLabel: "4TH TOP ARTIST",
+            name: "Glass Animals",
+            topFanPct: "0.8%",
+            minutes: "2,190 min",
+            serial: "783",
+            finish: "obsidian",
+            topSong: "Youth",
+            searchQuery: "Youth Glass Animals",
+            youtubeId: "krQ0JhNX9Iw",
+            startSec: 46,
+            note: "Kinetic summer energy and sun-bleached nostalgia whenever the calendar needed a spark."
+          },
+          {
+            rank: 5,
+            rankLabel: "5TH TOP ARTIST",
+            name: "Frank Sinatra",
+            topFanPct: "1%",
+            minutes: "1,640 min",
+            serial: "718",
+            finish: "iridescent",
+            topSong: "My Way",
+            searchQuery: "My Way Frank Sinatra",
+            youtubeId: "6pcwq2usV7Y",
+            startSec: 72,
+            note: "Classic brass and zero apologies. Proof that great taste outlives every trend cycle."
+          }
+        ],
+        soundDna: {
+          listeningAge: "64",
+          listeningAgeNote: "Classic vinyl soul — 38 years older than your birth certificate.",
+          soundStatus: "Open Relationship",
+          soundStatusNote: "Why commit to one sound? 46% of your streams were repeat listens across 312 genres.",
+          listeningPlace: "A coastal train at dusk",
+          listeningPlaceNote: "Because you paired indie folk anthems with midnight synth-pop.",
+          firstSongTitle: "Youth",
+          firstSongArtist: "Glass Animals",
+          firstSongTime: "On 1 January at 07:51",
+          topGenres: ["Folk Pop", "Alt-Pop", "UK Rap", "Indie Folk", "Classic Crooner"]
+        }
       }
     },
 
@@ -841,8 +930,8 @@ export const DEFAULT_MUSIKA_CONFIG = {
         color: "#F5B014"
       },
       floatingProps: [
-        { kind: "stamp", label: "END OF SIDE B", x: 9, y: 18, rot: -9 },
-        { kind: "doodle-star", label: "ONWARD ’27", x: 87, y: 18, rot: 11 }
+        { kind: "stamp", label: "END OF SIDE B", x: 2.5, y: 13, rot: -8 },
+        { kind: "doodle-star", label: "ONWARD ’27", x: 88, y: 14, rot: 10 }
       ],
       content: {
         headline: "That’s a Wrap on 2026.",
